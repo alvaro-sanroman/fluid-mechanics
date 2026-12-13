@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lifting cylinder & Kutta–Joukowski · Interactive Fluid Mechanics</title>
+<meta name="description" content="Interactive lesson: add circulation to the potential flow past a cylinder and watch the stagnation points move, the pressure change and lift appear (Kutta–Joukowski theorem).">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="../assets/css/style.css">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+</head>
+<body data-lesson="2" data-root="../">
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="6" fill="none" stroke="currentColor" stroke-width="2"/>
+        <path d="M2 9 C 10 9 11 4 16 4 S 22 9 30 9 M2 23 C 10 23 11 28 16 28 S 22 23 30 23" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/></svg>
+      <span class="full">Interactive Fluid Mechanics</span>
+    </a>
+    <nav>
+      <a href="../index.html#incompressible">Incompressible</a>
+      <a href="../index.html#compressible">Compressible</a>
+      <a href="../index.html#viscous">Viscous</a>
+      <a href="../index.html#internal">Internal</a>
+      <a href="../about.html">About</a>
+    </nav>
+    <button class="menu-btn" type="button">☰ Lessons</button>
+    <button class="theme-btn" type="button">☾ Dark</button>
+  </div>
+</header>
+
+<div class="app">
+  <aside class="sidebar" id="sidebar"></aside>
+
+  <main class="lesson-main">
+    <div class="lesson-head">
+      <div>
+        <div class="meta">Incompressible aerodynamics · Lesson 02</div>
+        <h1>Lifting cylinder &amp; the Kutta–Joukowski theorem</h1>
+        <p class="sub">A spinning flow around a cylinder is enough to produce lift. Change the circulation and watch the
+          stagnation points slide, the pressure on the surface become asymmetric and a lift force appear.</p>
+      </div>
+    </div>
+
+    <!-- ===== interactive stage ===== -->
+    <section class="stage-wrap" aria-label="Interactive flow past a lifting cylinder">
+      <div>
+        <div class="stage">
+          <canvas id="cyl-flow" aria-label="Streamlines and moving particles around the cylinder"></canvas>
+          <div class="telemetry">
+            <div class="chip"><div class="lab">Circulation Γ/(V∞R)</div><div class="val" id="ro-gamma">0.00</div></div>
+            <div class="chip"><div class="lab">Lift coeff. c<sub>l</sub></div><div class="val" id="ro-cl">0.00</div></div>
+            <div class="chip"><div class="lab">Stagnation θ</div><div class="val" id="ro-theta">0°, 180°</div></div>
+            <div class="chip"><div class="lab">Min Cp</div><div class="val" id="ro-cpmin">-3.00</div></div>
+          </div>
+        </div>
+        <div class="subplot">
+          <canvas id="cyl-cp" aria-label="Pressure coefficient on the cylinder surface"></canvas>
+          <div class="cap">Pressure coefficient on the surface. Dashed: no circulation (symmetric, no lift). Blue: current case.</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>Controls</h3>
+        <div class="control">
+          <label for="cyl-k">Circulation, Γ / (4π V∞ R) <output id="cyl-k-out">0.00</output></label>
+          <input id="cyl-k" type="range" min="0" max="1.5" step="0.01" value="0">
+          <div class="hint">0 = no lift · 1 = the two stagnation points meet at the bottom · above 1 the stagnation point leaves the body.</div>
+        </div>
+        <div class="btn-row">
+          <button class="btn" data-k="0">No circulation</button>
+          <button class="btn" data-k="0.5">Γ/(4πV∞R) = 0.5</button>
+          <button class="btn" data-k="1">= 1</button>
+          <button class="btn" data-k="1.3">&gt; 1</button>
+        </div>
+        <div class="btn-row"><button class="btn on" id="cyl-particles">Particles</button></div>
+
+        <h3 style="margin-top:18px">Legend</h3>
+        <div class="legend">
+          <span><i style="background:var(--ink-faint)"></i>Streamlines</span>
+          <span><i style="background:var(--accent-2)"></i>Dividing streamline</span>
+          <span><i class="dot" style="background:var(--danger)"></i>Stagnation points</span>
+          <span><i class="dot" style="background:var(--accent)"></i>Fluid particles</span>
+          <span><i style="background:var(--accent)"></i>Circulation Γ (clockwise)</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== guide ===== -->
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" aria-selected="true"  data-panel="p-overview">Overview</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-theory">Theory</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-results">Key results</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-try">Try this</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-refs">References</button>
+    </div>
+
+    <!-- Overview -->
+    <div class="tab-panel show prose" id="p-overview">
+      <p>In potential flow we can build complicated flows by <em>adding</em> simple ones, because the governing equation
+        (Laplace’s equation) is linear. Three building blocks are enough to describe the flow around a cylinder that
+        produces lift:</p>
+      <div class="keyparts">
+        <div class="keypart"><b>Uniform flow</b><p>The free stream, moving left to right at speed V∞.</p></div>
+        <div class="keypart"><b>Doublet</b><p>A source and a sink pushed together. Added to the uniform flow, it creates a closed circle: the cylinder surface.</p></div>
+        <div class="keypart"><b>Vortex</b><p>A pure rotation of strength Γ around the centre. It speeds the flow up on top and slows it down underneath.</p></div>
+        <div class="keypart"><b>Kutta–Joukowski</b><p>The lift per unit span is L′ = ρ∞V∞Γ, whatever the shape of the body.</p></div>
+      </div>
+      <p style="margin-top:16px">Without the vortex, the flow is perfectly symmetric: the pressure on top equals the pressure
+        underneath, and the cylinder feels no force at all. Adding circulation breaks that symmetry. The flow on top goes
+        faster, so its pressure is lower, and the net result is a lift force pointing upwards.</p>
+      <div class="box warn"><div class="box-title">Why it matters</div>
+        <p>An airfoil works the same way: its shape and its sharp trailing edge fix a circulation around it, and the lift
+          follows from Kutta–Joukowski. The cylinder is the simplest case where you can see the whole mechanism.</p></div>
+    </div>
+
+    <!-- Theory -->
+    <div class="tab-panel prose" id="p-theory">
+      <h2>1. The non-lifting cylinder</h2>
+      <p>Using polar coordinates $(r,\theta)$ centred on the cylinder, with $\theta$ measured counter-clockwise from the
+        $+x$ axis (the direction of the free stream), uniform flow plus a doublet gives the stream function</p>
+      $$\psi = V_\infty\, r \sin\theta \left(1 - \frac{R^2}{r^2}\right)$$
+      <div class="symbols">
+        <p>$\psi$: stream function (constant along each streamline)</p>
+        <p>$V_\infty$: free-stream speed</p>
+        <p>$r,\ \theta$: distance from the centre and polar angle</p>
+        <p>$R$: cylinder radius</p>
+      </div>
+      <p>On $r = R$ the stream function is zero, so the circle is a streamline: the flow never crosses it, and we can
+        replace it by a solid body. The velocity components follow from $V_r = \frac{1}{r}\frac{\partial \psi}{\partial \theta}$
+        and $V_\theta = -\frac{\partial \psi}{\partial r}$:</p>
+      $$V_r = \left(1 - \frac{R^2}{r^2}\right) V_\infty \cos\theta, \qquad
+        V_\theta = -\left(1 + \frac{R^2}{r^2}\right) V_\infty \sin\theta$$
+      <div class="symbols">
+        <p>$V_r$: radial velocity component (positive outwards)</p>
+        <p>$V_\theta$: tangential velocity component (positive counter-clockwise)</p>
+      </div>
+      <p>On the surface, $V_r = 0$ and $V_\theta = -2V_\infty \sin\theta$, so with Bernoulli’s equation the pressure coefficient is</p>
+      $$C_p = 1 - \left(\frac{V}{V_\infty}\right)^2 = 1 - 4\sin^2\theta$$
+      <div class="symbols">
+        <p>$C_p = (p - p_\infty)/q_\infty$: pressure coefficient, with $q_\infty = \tfrac12 \rho_\infty V_\infty^2$</p>
+        <p>$V$: local flow speed on the surface</p>
+      </div>
+      <p>This distribution is symmetric top–bottom and front–back. Integrating it around the surface gives zero lift
+        <em>and</em> zero drag: d’Alembert’s paradox, a reminder that potential flow ignores viscosity.</p>
+
+      <h2>2. Adding circulation</h2>
+      <p>Adding a vortex of strength $\Gamma$ (taken positive clockwise) at the centre keeps the circle as a streamline:</p>
+      $$\psi = V_\infty\, r \sin\theta \left(1 - \frac{R^2}{r^2}\right) + \frac{\Gamma}{2\pi} \ln\frac{r}{R}$$
+      <div class="symbols"><p>$\Gamma$: circulation of the vortex, positive clockwise</p></div>
+      <p>The tangential velocity gains an extra term, the swirl of the vortex:</p>
+      $$V_\theta = -\left(1 + \frac{R^2}{r^2}\right) V_\infty \sin\theta - \frac{\Gamma}{2\pi r}$$
+      <p>On the surface, the stagnation points are where $V_\theta = 0$:</p>
+      $$\sin\theta_s = -\frac{\Gamma}{4\pi V_\infty R}$$
+      <div class="symbols"><p>$\theta_s$: angular position of the stagnation points</p></div>
+      <p>This is the slider in the explorer. With $\Gamma = 0$ the stagnation points sit at $0^\circ$ and $180^\circ$.
+        As $\Gamma$ grows they slide down the back and front of the cylinder, meet at the bottom when
+        $\Gamma = 4\pi V_\infty R$, and for larger values the stagnation point leaves the surface and moves into the flow below.</p>
+
+      <h2>3. Pressure and lift</h2>
+      <p>With the new surface velocity, the pressure coefficient becomes</p>
+      $$C_p = 1 - \left(2\sin\theta + \frac{\Gamma}{2\pi R V_\infty}\right)^2$$
+      <p>It is still symmetric front–back (no drag), but no longer top–bottom: the suction on top is stronger than on the
+        bottom. Integrating the pressure around the cylinder gives the lift per unit span:</p>
+      $$L' = \rho_\infty V_\infty \Gamma$$
+      <div class="symbols">
+        <p>$L'$: lift per unit span (force per unit length of cylinder)</p>
+        <p>$\rho_\infty$: free-stream density</p>
+      </div>
+      <p>Dividing by $q_\infty$ and by the diameter $2R$ gives the lift coefficient shown in the explorer:</p>
+      $$c_l = \frac{L'}{q_\infty\, 2R} = \frac{\Gamma}{V_\infty R}$$
+      <div class="box result"><div class="box-title">Kutta–Joukowski theorem</div>
+        <p>The result $L' = \rho_\infty V_\infty \Gamma$ is not special to the cylinder. It holds for any two-dimensional body
+          in incompressible, inviscid flow: lift depends only on the circulation around the body.</p></div>
+    </div>
+
+    <!-- Key results -->
+    <div class="tab-panel prose" id="p-results">
+      <div class="box result"><div class="box-title">No circulation</div>
+        <p>Symmetric flow, stagnation points at $0^\circ$ and $180^\circ$, $C_p = 1 - 4\sin^2\theta$, minimum $C_p = -3$ at the top and bottom. Lift and drag are both zero.</p></div>
+      <div class="box result"><div class="box-title">With circulation</div>
+        <p>Stagnation points at $\sin\theta_s = -\Gamma/(4\pi V_\infty R)$. The flow on top accelerates, the pressure there drops, and lift appears: $L' = \rho_\infty V_\infty \Gamma$.</p></div>
+      <div class="box result"><div class="box-title">Still no drag</div>
+        <p>The pressure stays symmetric front–back for any $\Gamma$, so the drag is always zero. Real drag needs viscosity (lessons 13–18).</p></div>
+      <div class="box warn"><div class="box-title">Which Γ is right?</div>
+        <p>Potential flow alone cannot decide: every value of $\Gamma$ is a valid solution. For a cylinder something
+          external fixes it (for example, spinning the cylinder: the Magnus effect). For an airfoil, the sharp trailing edge
+          fixes it through the Kutta condition (next lesson).</p></div>
+    </div>
+
+    <!-- Try this -->
+    <div class="tab-panel prose" id="p-try">
+      <ol>
+        <li><b>Start at zero.</b> Set the circulation to 0. The streamlines and the dashed $C_p$ curve are symmetric: no force on the cylinder.</li>
+        <li><b>Add a little circulation.</b> Move the slider to 0.3. The two stagnation points (red) slide downwards, and the particles above the cylinder move faster than those below.</li>
+        <li><b>Watch the pressure.</b> In the lower plot the blue curve dips much further on the upper surface (0–180°) than on the lower one. That difference is the lift.</li>
+        <li><b>Make them meet.</b> Press <em>= 1</em>. Both stagnation points merge at the bottom of the cylinder.</li>
+        <li><b>Go beyond.</b> Press <em>&gt; 1</em>. The stagnation point detaches below the body, and a ring of fluid keeps circling the cylinder: look at the closed streamlines around it.</li>
+        <li><b>Check the numbers.</b> The lift coefficient grows linearly with the circulation: $c_l = \Gamma/(V_\infty R)$.</li>
+      </ol>
+    </div>
+
+    <!-- References -->
+    <div class="tab-panel" id="p-refs">
+      <ul class="refs">
+        <li>J. D. Anderson, <em>Fundamentals of Aerodynamics</em>, McGraw-Hill, Chapter 3: elementary flows, non-lifting and lifting flow over a cylinder, and the Kutta–Joukowski theorem.</li>
+        <li>Content based on the incompressible aerodynamics course followed at Delft University of Technology. Figures and interactive tools are original and computed from the equations above.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager"></nav>
+  </main>
+</div>
+
+<footer><div class="inner">
+  <p>Interactive Fluid Mechanics · a personal project by Álvaro San Román Benítez.</p>
+  <p>Not affiliated with or endorsed by any university.</p>
+</div></footer>
+
+<script src="../assets/js/common.js"></script>
+<script src="../assets/js/lessons.js"></script>
+<script src="../assets/js/cylinder.js"></script>
+</body>
+</html>

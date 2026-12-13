@@ -1,0 +1,51 @@
+/* =========================================================
+   Shared behaviour for every page:
+   - light / dark theme button (remembered between visits)
+   - KaTeX rendering of $...$ (inline) and $$...$$ (display)
+   ========================================================= */
+
+(function () {
+  // ---- theme ----
+  const root = document.documentElement;
+  try {
+    const saved = localStorage.getItem('theme');
+    if (saved) root.setAttribute('data-theme', saved);
+  } catch (e) { /* storage blocked: follow the system theme */ }
+
+  function currentTheme() {
+    const t = root.getAttribute('data-theme');
+    if (t) return t;
+    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const btn = document.querySelector('.theme-btn');
+    if (btn) {
+      const label = () => { btn.textContent = currentTheme() === 'dark' ? '☀ Light' : '☾ Dark'; };
+      label();
+      btn.addEventListener('click', () => {
+        const next = currentTheme() === 'dark' ? 'light' : 'dark';
+        root.setAttribute('data-theme', next);
+        try { localStorage.setItem('theme', next); } catch (e) {}
+        label();
+        document.dispatchEvent(new Event('themechange'));   // widgets redraw
+      });
+    }
+
+    // ---- equations ----
+    if (window.renderMathInElement) {
+      renderMathInElement(document.body, {
+        delimiters: [
+          { left: '$$', right: '$$', display: true },
+          { left: '$',  right: '$',  display: false }
+        ],
+        throwOnError: false
+      });
+    }
+  });
+})();
+
+/* Read a CSS colour variable, so canvases follow the light/dark theme */
+function cssVar(name) {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
