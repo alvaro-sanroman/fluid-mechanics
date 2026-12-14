@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Potential flow building blocks · Interactive Fluid Mechanics</title>
+<meta name="description" content="Interactive lesson: build potential flows by adding uniform flow, sources, sinks, vortices and doublets, and watch the streamlines combine.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="../assets/css/style.css">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+</head>
+<body data-lesson="1" data-root="../">
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="6" fill="none" stroke="currentColor" stroke-width="2"/>
+        <path d="M2 9 C 10 9 11 4 16 4 S 22 9 30 9 M2 23 C 10 23 11 28 16 28 S 22 23 30 23" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/></svg>
+      <span class="full">Interactive Fluid Mechanics</span>
+    </a>
+    <nav>
+      <a href="../index.html#incompressible">Incompressible</a>
+      <a href="../index.html#compressible">Compressible</a>
+      <a href="../index.html#viscous">Viscous</a>
+      <a href="../index.html#internal">Internal</a>
+      <a href="../about.html">About</a>
+    </nav>
+    <button class="menu-btn" type="button">☰ Lessons</button>
+    <button class="theme-btn" type="button">☾ Dark</button>
+  </div>
+</header>
+
+<div class="app">
+  <aside class="sidebar" id="sidebar"></aside>
+
+  <main class="lesson-main">
+    <div class="lesson-head">
+      <div>
+        <div class="meta">Incompressible aerodynamics · Lesson 01</div>
+        <h1>Potential flow building blocks</h1>
+        <p class="sub">Four elementary flows (uniform flow, source, vortex and doublet) are enough to build the flow
+          around cylinders, ovals and, later, airfoils. Place them, drag them, change their strength, and watch the
+          streamlines add up.</p>
+      </div>
+    </div>
+
+    <!-- ===== interactive stage ===== -->
+    <section class="stage-wrap" aria-label="Potential flow superposition explorer">
+      <div class="stage">
+        <canvas id="pf-flow" aria-label="Streamlines of the combined flow" style="touch-action:none"></canvas>
+        <div class="telemetry">
+          <div class="chip"><div class="lab">Probe (x, y)</div><div class="val" id="pf-pos">move cursor</div></div>
+          <div class="chip"><div class="lab">Speed |V|/V∞</div><div class="val" id="pf-v">—</div></div>
+          <div class="chip"><div class="lab">Pressure coeff. Cp</div><div class="val" id="pf-cp">—</div></div>
+          <div class="chip"><div class="lab">Stagnation points</div><div class="val" id="pf-stag">—</div></div>
+          <div class="chip"><div class="lab">Elements</div><div class="val" id="pf-n">0</div></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>Uniform flow</h3>
+        <div class="control">
+          <label for="pf-vinf">Free-stream speed V∞ <output id="pf-vinf-out">1.00</output></label>
+          <input id="pf-vinf" type="range" min="0" max="2" step="0.05" value="1">
+        </div>
+        <div class="control">
+          <label for="pf-alpha">Flow angle α <output id="pf-alpha-out">0°</output></label>
+          <input id="pf-alpha" type="range" min="-30" max="30" step="1" value="0">
+        </div>
+
+        <h3>Add an element</h3>
+        <div class="btn-row">
+          <button class="btn" data-add="source">+ Source</button>
+          <button class="btn" data-add="sink">− Sink</button>
+          <button class="btn" data-add="vortex">↻ Vortex</button>
+          <button class="btn" data-add="doublet">Doublet</button>
+        </div>
+        <div class="hint" id="pf-mode" style="min-height:18px"></div>
+
+        <h3 style="margin-top:12px">Selected element</h3>
+        <div id="pf-selected"></div>
+
+        <h3 style="margin-top:12px">Presets</h3>
+        <div class="btn-row">
+          <button class="btn" data-preset="uniform">Uniform flow</button>
+          <button class="btn" data-preset="source">Source</button>
+          <button class="btn" data-preset="vortex">Vortex</button>
+          <button class="btn" data-preset="doublet">Doublet</button>
+          <button class="btn" data-preset="halfbody">Half-body</button>
+          <button class="btn" data-preset="rankine">Rankine oval</button>
+          <button class="btn" data-preset="cylinder">Cylinder</button>
+          <button class="btn" data-preset="lifting">Lifting cylinder</button>
+        </div>
+
+        <h3 style="margin-top:12px">View</h3>
+        <div class="btn-row">
+          <button class="btn on" id="pf-particles">Particles</button>
+          <button class="btn on" id="pf-speed">Speed colour</button>
+          <button class="btn" id="pf-clear">Clear elements</button>
+        </div>
+        <div class="legend">
+          <span><i style="background:var(--ink-faint)"></i>Streamlines (arrow = flow direction)</span>
+          <span><i class="dot" style="background:var(--danger)"></i>Stagnation points</span>
+          <span><i style="background:linear-gradient(90deg,var(--stage),var(--accent),var(--accent-2))"></i>Background: slow → fast</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== guide ===== -->
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" aria-selected="true"  data-panel="p-overview">Overview</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-theory">Theory</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-results">Key results</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-try">Try this</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-refs">References</button>
+    </div>
+
+    <!-- Overview -->
+    <div class="tab-panel show prose" id="p-overview">
+      <p>If a flow is <strong>incompressible</strong> and <strong>irrotational</strong>, its velocity can be written as the
+        gradient of a single scalar function, the velocity potential, and that potential obeys Laplace’s equation. Laplace’s
+        equation is <em>linear</em>: if two flows are solutions, their sum is also a solution. That is the whole trick of
+        potential flow: we build complicated flows by adding simple ones.</p>
+      <div class="keyparts">
+        <div class="keypart"><b>Uniform flow</b><p>The same velocity everywhere: the free stream far from the body.</p></div>
+        <div class="keypart"><b>Source / sink</b><p>Fluid comes straight out of a point (source) or into it (sink), equally in every direction.</p></div>
+        <div class="keypart"><b>Vortex</b><p>Fluid moves in circles around a point, faster the closer it gets. It carries circulation.</p></div>
+        <div class="keypart"><b>Doublet</b><p>A source and a sink brought infinitely close together. Added to a uniform flow, it makes a cylinder.</p></div>
+      </div>
+      <p style="margin-top:16px">Any streamline of the combined flow can be replaced by a solid wall, because no fluid
+        crosses a streamline. So when a closed streamline appears, we have found the flow around a body of that shape. The flow drawn <em>inside</em> the body (for example from the source to the sink in the Rankine oval) is part of the mathematical solution, but it has no physical meaning: only the flow outside matters.</p>
+      <div class="box warn"><div class="box-title">The limits</div>
+        <p>Potential flow ignores viscosity. It predicts the pressure and lift on streamlined bodies well, but it cannot
+          predict friction drag or flow separation: those come from the boundary layer (viscous flows, lessons 13–18).</p></div>
+    </div>
+
+    <!-- Theory -->
+    <div class="tab-panel prose" id="p-theory">
+      <h2>1. Velocity potential and stream function</h2>
+      <p>For an irrotational flow, $\nabla \times \mathbf{V} = 0$, so the velocity is the gradient of a potential:</p>
+      $$\mathbf{V} = \nabla \phi \qquad\Rightarrow\qquad u = \frac{\partial \phi}{\partial x},\quad v = \frac{\partial \phi}{\partial y}$$
+      <div class="symbols">
+        <p>$\mathbf{V}$: velocity vector, with components $u$ (along $x$) and $v$ (along $y$)</p>
+        <p>$\phi$: velocity potential</p>
+      </div>
+      <p>For an incompressible flow, $\nabla \cdot \mathbf{V} = 0$. Substituting $\mathbf{V} = \nabla \phi$ gives Laplace’s equation:</p>
+      $$\nabla^2 \phi = \frac{\partial^2 \phi}{\partial x^2} + \frac{\partial^2 \phi}{\partial y^2} = 0$$
+      <p>In two dimensions we can also use the stream function $\psi$, defined so that continuity is satisfied automatically,
+        and whose lines of constant value are the streamlines:</p>
+      $$u = \frac{\partial \psi}{\partial y}, \qquad v = -\frac{\partial \psi}{\partial x}$$
+      <div class="symbols"><p>$\psi$: stream function; the volume flow rate between two streamlines equals the difference of their $\psi$ values</p></div>
+      <p>If the flow is also irrotational, $\psi$ satisfies Laplace’s equation too, $\nabla^2 \psi = 0$. Because the equation is
+        linear, the sum of any number of solutions is also a solution:</p>
+      $$\phi = \phi_1 + \phi_2 + \dots + \phi_n, \qquad \psi = \psi_1 + \psi_2 + \dots + \psi_n$$
+      <p>The pressure then follows from Bernoulli’s equation, which, for a steady, incompressible, inviscid and irrotational flow, holds between any two points of the flow.</p>
+
+      <h2>2. The elementary flows</h2>
+      <p>Below, $(r, \theta)$ are polar coordinates centred on each element, with $\theta$ measured counter-clockwise from the $+x$ axis,
+        and $V_r$, $V_\theta$ are the radial and tangential velocity components.</p>
+
+      <h3>Uniform flow</h3>
+      $$\phi = V_\infty x, \qquad \psi = V_\infty y$$
+      <div class="symbols"><p>$V_\infty$: free-stream speed, here along $+x$ (the explorer also lets you tilt it by an angle $\alpha$)</p></div>
+
+      <h3>Source and sink</h3>
+      $$V_r = \frac{\Lambda}{2\pi r}, \quad V_\theta = 0, \qquad \phi = \frac{\Lambda}{2\pi}\ln r, \qquad \psi = \frac{\Lambda}{2\pi}\,\theta$$
+      <div class="symbols">
+        <p>$\Lambda$: source strength, the volume flow rate per unit depth leaving the source (m²/s)</p>
+        <p>$\Lambda > 0$: source (fluid flows outwards); $\Lambda < 0$: sink (fluid flows inwards)</p>
+      </div>
+      <p>The velocity falls as $1/r$, so the same flow rate crosses every circle around the source. The flow is
+        irrotational everywhere, and incompressible everywhere except at the origin itself, where fluid is created or destroyed.</p>
+
+      <h3>Vortex</h3>
+      $$V_r = 0, \quad V_\theta = -\frac{\Gamma}{2\pi r}, \qquad \phi = -\frac{\Gamma}{2\pi}\,\theta, \qquad \psi = \frac{\Gamma}{2\pi}\ln r$$
+      <div class="symbols">
+        <p>$\Gamma$: circulation (strength) of the vortex, taken positive clockwise, with $\Gamma = -\oint_C \mathbf{V}\cdot d\mathbf{s}$ around any closed curve $C$ enclosing it</p>
+      </div>
+      <p>The streamlines are circles. Even though the fluid goes round in circles, every fluid element keeps its
+        orientation: the flow is irrotational everywhere except at the centre, where all the vorticity is concentrated.</p>
+
+      <h3>Doublet</h3>
+      <p>Place a source of strength $\Lambda$ and a sink of strength $-\Lambda$ a distance $l$ apart, and let $l \to 0$ while
+        keeping the product $\kappa = l\Lambda$ constant. The result is a doublet:</p>
+      $$\phi = \frac{\kappa}{2\pi}\frac{\cos\theta}{r}, \qquad \psi = -\frac{\kappa}{2\pi}\frac{\sin\theta}{r}$$
+      <div class="symbols"><p>$\kappa$: doublet strength (m³/s per unit depth)</p></div>
+      <p>Its streamlines are circles through the doublet, tangent to the $x$ axis.</p>
+
+      <h2>3. Combinations</h2>
+      <h3>Half-body: uniform flow + source</h3>
+      $$\psi = V_\infty r\sin\theta + \frac{\Lambda}{2\pi}\theta$$
+      <p>The fluid from the source is pushed downstream by the free stream. There is one stagnation point, upstream of the source, at</p>
+      $$x_s = -\frac{\Lambda}{2\pi V_\infty}$$
+      <p>The dividing streamline through it, $\psi = \Lambda/2$, is the surface of a semi-infinite body whose thickness tends to
+        $\Lambda/V_\infty$ far downstream.</p>
+
+      <h3>Rankine oval: uniform flow + source + sink</h3>
+      <p>With a source of strength $\Lambda$ at $x = -b$ and a sink of strength $-\Lambda$ at $x = +b$, all the fluid from
+        the source goes into the sink, and the dividing streamline closes into an oval. The stagnation points are at</p>
+      $$x_s = \pm\sqrt{b^2 + \frac{\Lambda b}{\pi V_\infty}}$$
+      <div class="symbols"><p>$b$: distance from the origin to the source and to the sink</p></div>
+
+      <h3>Cylinder: uniform flow + doublet</h3>
+      $$\psi = V_\infty r\sin\theta\left(1 - \frac{R^2}{r^2}\right), \qquad R^2 = \frac{\kappa}{2\pi V_\infty}$$
+      <div class="symbols"><p>$R$: radius of the circular streamline, which becomes the cylinder surface</p></div>
+      <p>Adding a vortex at the centre gives the lifting cylinder of <a href="lifting-cylinder.html">lesson 02</a>.</p>
+    </div>
+
+    <!-- Key results -->
+    <div class="tab-panel prose" id="p-results">
+      <div class="box result"><div class="box-title">Superposition</div>
+        <p>For incompressible, irrotational flow, $\phi$ and $\psi$ satisfy Laplace’s equation, which is linear. Adding elementary solutions gives new solutions.</p></div>
+      <div class="box result"><div class="box-title">Streamline = wall</div>
+        <p>Any streamline can be replaced by a solid surface. A closed dividing streamline defines a body: half-body, Rankine oval, cylinder.</p></div>
+      <div class="box result"><div class="box-title">Elementary flows</div>
+        <p>Uniform: $\psi = V_\infty y$. Source: $\psi = \frac{\Lambda}{2\pi}\theta$. Vortex: $\psi = \frac{\Gamma}{2\pi}\ln r$. Doublet: $\psi = -\frac{\kappa}{2\pi}\frac{\sin\theta}{r}$.</p></div>
+      <div class="box result"><div class="box-title">Stagnation points</div>
+        <p>Half-body: $x_s = -\Lambda/(2\pi V_\infty)$. Rankine oval: $x_s = \pm\sqrt{b^2 + \Lambda b/(\pi V_\infty)}$. Cylinder: $x_s = \pm R$.</p></div>
+      <div class="box warn"><div class="box-title">Where vortices come in</div>
+        <p>Sources, sinks and doublets give bodies but never lift. Only a vortex adds circulation, and lift needs circulation (lesson 02).</p></div>
+    </div>
+
+    <!-- Try this -->
+    <div class="tab-panel prose" id="p-try">
+      <ol>
+        <li><b>One element at a time.</b> Press <em>Source</em>, <em>Vortex</em> and <em>Doublet</em> (with $V_\infty = 0$) and compare their streamlines with the formulas in the Theory tab.</li>
+        <li><b>Half-body.</b> Press <em>Half-body</em>. The stagnation point sits at $x_s = -\Lambda/(2\pi V_\infty) = -0.5$; hover over it and check that the speed is zero and $C_p = 1$.</li>
+        <li><b>Change the strength.</b> Click the source and raise $\Lambda$: the body gets fatter and the stagnation point moves upstream.</li>
+        <li><b>Close the body.</b> Press <em>Rankine oval</em>. The stagnation points are at $\pm\sqrt{1 + 2} \approx \pm 1.73$. Drag the sink further right and watch the oval stretch.</li>
+        <li><b>Shrink it to a cylinder.</b> Press <em>Cylinder</em>: a doublet is the limit of the oval when source and sink merge. Hover on the top of the cylinder: $|V|/V_\infty = 2$ and $C_p = -3$.</li>
+        <li><b>Add lift.</b> Press <em>Lifting cylinder</em>, or add a vortex on top of the doublet yourself. The stagnation points slide down: that is lesson 02.</li>
+        <li><b>Free play.</b> Clear the elements and build your own body: try two sources and two sinks, or a vortex pair.</li>
+      </ol>
+    </div>
+
+    <!-- References -->
+    <div class="tab-panel" id="p-refs">
+      <ul class="refs">
+        <li>J. D. Anderson, <em>Fundamentals of Aerodynamics</em>, McGraw-Hill, Chapter 3: velocity potential and stream function, Laplace’s equation, uniform flow, source flow, doublet flow, vortex flow, the half-body and the Rankine oval.</li>
+        <li>Content based on the incompressible aerodynamics course followed at Delft University of Technology. Figures and interactive tools are original and computed from the equations above.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager"></nav>
+  </main>
+</div>
+
+<footer><div class="inner">
+  <p>Interactive Fluid Mechanics · a personal project by Álvaro San Román Benítez.</p>
+  <p>Not affiliated with or endorsed by any university.</p>
+</div></footer>
+
+<script src="../assets/js/common.js"></script>
+<script src="../assets/js/lessons.js"></script>
+<script src="../assets/js/building-blocks.js"></script>
+</body>
+</html>

@@ -10,7 +10,7 @@ const COURSES = [
   { id: 'incompressible', title: 'Incompressible aerodynamics', short: 'Aero I',
     blurb: 'Potential flow, airfoils and wings at low speed.',
     lessons: [
-      { n: 1,  title: 'Potential flow building blocks', desc: 'Uniform flow, sources, doublets and vortices, and how to add them.', art: 'sources' },
+      { n: 1,  title: 'Potential flow building blocks', desc: 'Uniform flow, sources, doublets and vortices, and how to add them.', art: 'sources', href: 'aero1/building-blocks.html' },
       { n: 2,  title: 'Lifting cylinder & Kutta–Joukowski', desc: 'Add circulation to the flow past a cylinder and lift appears.', art: 'cylinder', href: 'aero1/lifting-cylinder.html' },
       { n: 3,  title: 'Airfoils & the Kutta condition', desc: 'Why a sharp trailing edge fixes the circulation.', art: 'airfoil' },
       { n: 4,  title: 'Thin airfoil theory', desc: 'Lift slope 2π and the role of camber.', art: 'camber' },
@@ -30,21 +30,21 @@ const COURSES = [
   { id: 'viscous', title: 'Viscous flows', short: 'Viscous',
     blurb: 'Boundary layers, separation and turbulence.',
     lessons: [
-      { n: 13, title: 'The boundary layer idea', desc: 'Prandtl’s thin layer where viscosity matters.', art: 'bl' },
+      { n: 13, guide: true, title: 'The boundary layer idea', desc: 'Prandtl’s thin layer where viscosity matters.', art: 'bl' },
       { n: 14, title: 'Exact viscous solutions', desc: 'Couette, Poiseuille and stagnation-point flow.', art: 'couette' },
       { n: 15, title: 'Blasius & similarity', desc: 'The flat-plate laminar boundary layer.', art: 'bl' },
       { n: 16, title: 'Pressure gradients & separation', desc: 'Falkner–Skan profiles and when the flow detaches.', art: 'sep' },
-      { n: 17, title: 'Stability & transition', desc: 'How a laminar layer becomes turbulent.', art: 'wave' },
-      { n: 18, title: 'Turbulent boundary layers', desc: 'The log law and turbulence models.', art: 'turb' },
+      { n: 17, guide: true, title: 'Stability & transition', desc: 'How a laminar layer becomes turbulent.', art: 'wave' },
+      { n: 18, guide: true, title: 'Turbulent boundary layers', desc: 'The log law and turbulence models.', art: 'turb' },
     ] },
   { id: 'internal', title: 'Internal flows', short: 'Internal',
     blurb: 'Vorticity, rotating passages and losses in machines.',
     lessons: [
-      { n: 19, title: 'Vorticity & circulation', desc: 'Vortex lines, tubes and how vorticity changes.', art: 'vortex' },
-      { n: 20, title: 'Secondary flows', desc: 'Bends, horseshoe vortices and blade rows.', art: 'bend' },
+      { n: 19, guide: true, title: 'Vorticity & circulation', desc: 'Vortex lines, tubes and how vorticity changes.', art: 'vortex' },
+      { n: 20, guide: true, title: 'Secondary flows', desc: 'Bends, horseshoe vortices and blade rows.', art: 'bend' },
       { n: 21, title: 'Flow in rotating passages', desc: 'Coriolis, rothalpy and the rotating frame.', art: 'rotor' },
-      { n: 22, title: 'Loss & entropy', desc: 'Measuring loss in non-uniform flows.', art: 'loss' },
-      { n: 23, title: 'Mixing', desc: 'Mixing of streams and averaging for a purpose.', art: 'mix' },
+      { n: 22, guide: true, title: 'Loss & entropy', desc: 'Measuring loss in non-uniform flows.', art: 'loss' },
+      { n: 23, guide: true, title: 'Mixing', desc: 'Mixing of streams and averaging for a purpose.', art: 'mix' },
     ] },
 ];
 
@@ -160,7 +160,7 @@ function buildCatalogue() {
         <div class="thumb">${lessonArt(l.art)}</div>
         <div class="body"><div class="num">LESSON ${String(l.n).padStart(2, '0')}</div>
         <h3>${l.title}</h3><p>${l.desc}</p>
-        <span class="badge ${live ? 'live' : 'soon'}">${live ? 'Interactive' : 'Coming soon'}</span></div></a>`;
+        <span class="badge ${live ? 'live' : 'soon'}">${live ? (l.guide ? 'Illustrated guide' : 'Interactive') : (l.guide ? 'Guide · soon' : 'Interactive · soon')}</span></div></a>`;
     }
     html += `</div>`;
   }
