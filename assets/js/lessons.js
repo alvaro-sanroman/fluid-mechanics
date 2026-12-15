@@ -7,18 +7,18 @@
    ========================================================= */
 
 const COURSES = [
-  { id: 'incompressible', title: 'Incompressible aerodynamics', short: 'Aero I',
-    blurb: 'Potential flow, airfoils and wings at low speed.',
+  { id: 'aero1', title: 'Aerodynamics I', code: 'AE2130-I', short: 'Aero I',
+    blurb: 'Incompressible flow: potential flow, airfoils and wings.',
     lessons: [
       { n: 1,  title: 'Potential flow building blocks', desc: 'Uniform flow, sources, doublets and vortices, and how to add them.', art: 'sources', href: 'aero1/building-blocks.html' },
       { n: 2,  title: 'Lifting cylinder & Kutta–Joukowski', desc: 'Add circulation to the flow past a cylinder and lift appears.', art: 'cylinder', href: 'aero1/lifting-cylinder.html' },
-      { n: 3,  title: 'Airfoils & the Kutta condition', desc: 'Why a sharp trailing edge fixes the circulation.', art: 'airfoil' },
+      { n: 3,  title: 'Airfoils & the Kutta condition', desc: 'Why a sharp trailing edge fixes the circulation.', art: 'airfoil', href: 'aero1/kutta-condition.html' },
       { n: 4,  title: 'Thin airfoil theory', desc: 'Lift slope 2π and the role of camber.', art: 'camber' },
       { n: 5,  title: 'Vortex panel method', desc: 'Solve any airfoil numerically with vortex panels.', art: 'panels' },
       { n: 6,  title: 'Finite wings & lifting line', desc: 'Tip vortices, downwash and induced drag.', art: 'wing' },
     ] },
-  { id: 'compressible', title: 'Compressible aerodynamics', short: 'Aero II',
-    blurb: 'Shock waves, expansions and nozzles at high speed.',
+  { id: 'aero2', title: 'Aerodynamics II', code: 'AE2130-III', short: 'Aero II',
+    blurb: 'Compressible flow: shock waves, expansions and nozzles.',
     lessons: [
       { n: 7,  title: 'Speed of sound & Mach number', desc: 'When density stops being constant.', art: 'mach' },
       { n: 8,  title: 'Normal shock waves', desc: 'Jumps in pressure, density and entropy.', art: 'shock' },
@@ -27,7 +27,7 @@ const COURSES = [
       { n: 11, title: 'Quasi-1D nozzle flow', desc: 'Choking, the throat and a shock in the nozzle.', art: 'nozzle' },
       { n: 12, title: 'Prandtl–Glauert & critical Mach', desc: 'Compressibility corrections for subsonic airfoils.', art: 'cp' },
     ] },
-  { id: 'viscous', title: 'Viscous flows', short: 'Viscous',
+  { id: 'viscous', title: 'Viscous Flows', code: 'AE4120', short: 'Viscous',
     blurb: 'Boundary layers, separation and turbulence.',
     lessons: [
       { n: 13, guide: true, title: 'The boundary layer idea', desc: 'Prandtl’s thin layer where viscosity matters.', art: 'bl' },
@@ -37,7 +37,7 @@ const COURSES = [
       { n: 17, guide: true, title: 'Stability & transition', desc: 'How a laminar layer becomes turbulent.', art: 'wave' },
       { n: 18, guide: true, title: 'Turbulent boundary layers', desc: 'The log law and turbulence models.', art: 'turb' },
     ] },
-  { id: 'internal', title: 'Internal flows', short: 'Internal',
+  { id: 'internal', title: 'Internal Flows', code: 'AE4261', short: 'Internal',
     blurb: 'Vorticity, rotating passages and losses in machines.',
     lessons: [
       { n: 19, guide: true, title: 'Vorticity & circulation', desc: 'Vortex lines, tubes and how vorticity changes.', art: 'vortex' },
@@ -153,7 +153,7 @@ function buildCatalogue() {
   if (!el) return;
   let html = '';
   for (const c of COURSES) {
-    html += `<div class="section-title" id="${c.id}"><h2>${c.title}</h2><span>${c.blurb}</span></div><div class="cards">`;
+    html += `<div class="section-title" id="${c.id}"><h2>${c.title}</h2><span>${c.code} · ${c.blurb}</span></div><div class="cards">`;
     for (const l of c.lessons) {
       const live = !!l.href;
       html += `<a class="card ${live ? '' : 'soon'}" href="${live ? l.href : '#'}">

@@ -63,7 +63,7 @@ fluid-mechanics/
 ├── about.html                 About page
 ├── HOW-IT-WORKS.md            this guide
 ├── LICENSE                    MIT licence
-├── aero1/                     lessons of part 1 (incompressible)
+├── aero1/                     lessons of Aerodynamics I (AE2130-I)
 │   ├── building-blocks.html   lesson 01
 │   └── lifting-cylinder.html  lesson 02
 └── assets/
@@ -378,7 +378,7 @@ This file is the **single list of all lessons**. Everything that lists lessons i
 
 ```js
 const COURSES = [
-  { id: 'incompressible', title: 'Incompressible aerodynamics', ...,
+  { id: 'aero1', title: 'Aerodynamics I', code: 'AE2130-I', ...,
     lessons: [
       { n: 1, title: 'Potential flow building blocks', desc: '...', art: 'sources',
         href: 'aero1/building-blocks.html' },

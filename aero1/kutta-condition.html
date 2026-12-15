@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Airfoils & the Kutta condition · Interactive Fluid Mechanics</title>
+<meta name="description" content="Interactive lesson: map a circle into a Joukowski airfoil, change the circulation and see why the Kutta condition fixes the lift of an airfoil.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="../assets/css/style.css">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+</head>
+<body data-lesson="3" data-root="../">
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="6" fill="none" stroke="currentColor" stroke-width="2"/>
+        <path d="M2 9 C 10 9 11 4 16 4 S 22 9 30 9 M2 23 C 10 23 11 28 16 28 S 22 23 30 23" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/></svg>
+      <span class="full">Interactive Fluid Mechanics</span>
+    </a>
+    <nav>
+      <a href="../index.html#aero1">Aerodynamics I</a>
+      <a href="../index.html#aero2">Aerodynamics II</a>
+      <a href="../index.html#viscous">Viscous Flows</a>
+      <a href="../index.html#internal">Internal Flows</a>
+      <a href="../about.html">About</a>
+    </nav>
+    <button class="menu-btn" type="button">☰ Lessons</button>
+    <button class="theme-btn" type="button">☾ Dark</button>
+  </div>
+</header>
+
+<div class="app">
+  <aside class="sidebar" id="sidebar"></aside>
+
+  <main class="lesson-main">
+    <div class="lesson-head">
+      <div>
+        <div class="meta">Aerodynamics I · Lesson 03</div>
+        <h1>Airfoils &amp; the Kutta condition</h1>
+        <p class="sub">Potential flow allows any amount of circulation around a body, so on its own it cannot say how
+          much lift an airfoil makes. The sharp trailing edge decides: the flow must leave it smoothly. Change the
+          circulation and find the one value that makes that happen.</p>
+      </div>
+    </div>
+
+    <!-- ===== interactive stage ===== -->
+    <section class="stage-wrap" aria-label="Joukowski airfoil and Kutta condition explorer">
+      <div>
+        <div class="stage">
+          <canvas id="ku-flow" aria-label="Streamlines around a Joukowski airfoil"></canvas>
+          <div class="telemetry">
+            <div class="chip"><div class="lab">Rear stagnation point</div><div class="val" id="ku-rear">—</div></div>
+            <div class="chip"><div class="lab">Lift <span style="text-transform:none">c<sub>l</sub></span>, current Γ</div><div class="val" id="ku-cl">—</div></div>
+            <div class="chip"><div class="lab">Lift <span style="text-transform:none">c<sub>l</sub></span>, with Kutta</div><div class="val" id="ku-clk">—</div></div>
+            <div class="chip"><div class="lab">Zero-lift angle <span style="text-transform:none">α<sub>L=0</sub></span></div><div class="val" id="ku-a0">—</div></div>
+            <div class="chip"><div class="lab">Thickness <span style="text-transform:none">t/c</span></div><div class="val" id="ku-tc">—</div></div>
+            <div class="chip"><div class="lab">Max camber</div><div class="val" id="ku-cc">—</div></div>
+          </div>
+        </div>
+        <div class="subplot">
+          <canvas id="ku-cp" aria-label="Pressure coefficient on the airfoil surface"></canvas>
+          <div class="cap">Pressure coefficient on the airfoil. Blue: upper surface. Orange dashed: lower surface. Without the
+            Kutta condition the velocity at the trailing edge becomes infinite and Cp plunges there.</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>Airfoil shape</h3>
+        <div class="control">
+          <label for="ku-ex"><span>Thickness parameter ε<sub>x</sub></span> <output id="ku-ex-out">0.10</output></label>
+          <input id="ku-ex" type="range" min="0" max="0.25" step="0.01" value="0.10">
+        </div>
+        <div class="control">
+          <label for="ku-ey"><span>Camber parameter ε<sub>y</sub></span> <output id="ku-ey-out">0.06</output></label>
+          <input id="ku-ey" type="range" min="0" max="0.2" step="0.01" value="0.06">
+        </div>
+        <div class="btn-row">
+          <button class="btn" data-shape="0,0">Flat plate</button>
+          <button class="btn" data-shape="0,0.08">Circular arc</button>
+          <button class="btn" data-shape="0.12,0">Symmetric</button>
+          <button class="btn" data-shape="0.1,0.06">Cambered</button>
+        </div>
+
+        <h3 style="margin-top:12px">Flow</h3>
+        <div class="control">
+          <label for="ku-alpha">Angle of attack α <output id="ku-alpha-out">8.0°</output></label>
+          <input id="ku-alpha" type="range" min="-10" max="15" step="0.5" value="8">
+        </div>
+        <div class="control">
+          <label for="ku-k"><span>Circulation Γ / (4π a V∞)</span> <output id="ku-k-out">0.000</output></label>
+          <input id="ku-k" type="range" min="-0.6" max="0.6" step="0.002" value="0">
+          <div class="hint">a is the radius of the circle that maps onto the airfoil (small diagram, top right).</div>
+        </div>
+        <div class="btn-row">
+          <button class="btn" id="ku-kutta">Apply Kutta condition</button>
+          <button class="btn" id="ku-zero">Γ = 0</button>
+        </div>
+
+        <h3 style="margin-top:12px">View</h3>
+        <div class="btn-row"><button class="btn on" id="ku-particles">Particles</button></div>
+        <div class="legend">
+          <span><i style="background:var(--ink-faint)"></i>Streamlines</span>
+          <span><i class="dot" style="background:var(--danger)"></i>Stagnation points</span>
+          <span><i class="dot" style="background:var(--accent-3)"></i>TE ring green: Kutta satisfied</span>
+          <span><i class="dot" style="background:var(--accent-2)"></i>TE ring orange: flow turns round the TE</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== guide ===== -->
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" aria-selected="true"  data-panel="p-overview">Overview</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-theory">Theory</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-results">Key results</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-try">Try this</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-refs">References</button>
+    </div>
+
+    <!-- Overview -->
+    <div class="tab-panel show prose" id="p-overview">
+      <p>In lesson 02 the circulation around the cylinder could take any value, and every value was a valid potential
+        flow. The same is true for an airfoil: for each circulation there is a different flow, with a different lift.
+        Potential flow alone cannot choose between them.</p>
+      <p>Nature does choose. With no circulation, the flow would have to go round the sharp trailing edge from the
+        lower surface to the upper one, which needs an infinite velocity at the edge. A real, slightly viscous fluid
+        cannot do that: the flow separates from the sharp edge instead and leaves it smoothly.
+        The <strong>Kutta condition</strong> turns this observation into a rule.</p>
+      <div class="keyparts">
+        <div class="keypart"><b>Conformal mapping</b><p>A circle in one plane becomes an airfoil in another. We already know the flow around a circle.</p></div>
+        <div class="keypart"><b>Joukowski transformation</b><p>The mapping $z = \zeta + c^2/\zeta$ turns a circle through $\zeta = c$ into an airfoil with a sharp trailing edge.</p></div>
+        <div class="keypart"><b>Kutta condition</b><p>The flow leaves the trailing edge smoothly. This fixes one value of the circulation.</p></div>
+        <div class="keypart"><b>Lift</b><p>With $\Gamma$ known, Kutta–Joukowski gives the lift: $L' = \rho_\infty V_\infty \Gamma$.</p></div>
+      </div>
+      <div class="box warn"><div class="box-title">Where the circulation comes from</div>
+        <p>When an airfoil starts moving, a vortex is shed from the trailing edge (the starting vortex). By Kelvin’s
+          circulation theorem the total circulation of the fluid stays zero, so an equal and opposite circulation remains
+          around the airfoil. The Kutta condition tells us how big it ends up.</p></div>
+    </div>
+
+    <!-- Theory -->
+    <div class="tab-panel prose" id="p-theory">
+      <h2>1. The Kutta condition</h2>
+      <p>For a given airfoil at a given angle of attack, the circulation around it takes the value for which the flow
+        leaves the trailing edge smoothly. In practice:</p>
+      <ul>
+        <li>if the trailing edge has a finite angle, it is a stagnation point;</li>
+        <li>if the trailing edge is cusped (zero angle, as in the airfoils below), the velocities leaving the upper and
+          lower surfaces are finite and equal in magnitude and direction.</li>
+      </ul>
+      <p>Either way, the velocity at the trailing edge stays finite. Any other circulation gives an infinite velocity
+        there, which a real fluid does not allow.</p>
+
+      <h2>2. From a circle to an airfoil: conformal mapping</h2>
+      <p>A conformal mapping $z = f(\zeta)$ transforms a flow in the plane $\zeta = \xi + i\eta$ into a flow in the
+        plane $z = x + iy$, keeping it a potential flow. The streamlines of one plane become the streamlines of the
+        other, and the complex potential is the same function at corresponding points. The <strong>Joukowski
+        transformation</strong> is</p>
+      $$z = \zeta + \frac{c^2}{\zeta}$$
+      <div class="symbols">
+        <p>$\zeta = \xi + i\eta$: complex coordinate in the circle plane ($\xi$, $\eta$ its real and imaginary parts)</p>
+        <p>$z = x + iy$: complex coordinate in the airfoil plane</p>
+        <p>$c$: real constant of the mapping (in the explorer, $c = 1$)</p>
+      </div>
+      <p>Far from the origin $z \approx \zeta$, so the free stream is the same in both planes. A circle centred on the
+        origin with radius $c$ becomes a flat plate from $-2c$ to $2c$. Moving the centre of the circle while keeping
+        it through the point $\zeta = c$ gives the Joukowski airfoils:</p>
+      $$\zeta_0 = c\,(-\varepsilon_x + i\,\varepsilon_y), \qquad a = c\sqrt{(1+\varepsilon_x)^2 + \varepsilon_y^2}$$
+      <div class="symbols">
+        <p>$\zeta_0$: centre of the circle; $a$: its radius</p>
+        <p>$\varepsilon_x$: horizontal offset of the centre, which gives the airfoil its thickness</p>
+        <p>$\varepsilon_y$: vertical offset of the centre, which gives it camber</p>
+      </div>
+      <p>The point $\zeta = c$ lies on the circle, and there $dz/d\zeta = 1 - c^2/\zeta^2 = 0$: the mapping is not
+        conformal at that point, and the smooth circle becomes a cusp. That cusp is the trailing edge.</p>
+
+      <h2>3. The flow around the circle</h2>
+      <p>In the circle plane we use the lifting-cylinder flow of lesson 02, centred at $\zeta_0$, with the free stream
+        at an angle $\alpha$:</p>
+      $$W(\zeta) = V_\infty\left[(\zeta-\zeta_0)\,e^{-i\alpha} + \frac{a^2 e^{i\alpha}}{\zeta-\zeta_0}\right] + \frac{i\Gamma}{2\pi}\ln(\zeta-\zeta_0)$$
+      <div class="symbols">
+        <p>$W$: complex potential, $W = \phi + i\psi$ ($\phi$: velocity potential, $\psi$: stream function)</p>
+        <p>$r$, $\theta$: polar coordinates measured from the circle centre $\zeta_0$</p>
+        <p>$\alpha$: angle of attack; $\Gamma$: circulation, positive clockwise</p>
+      </div>
+      <p>Writing $\zeta - \zeta_0 = r e^{i\theta}$, the stagnation points on the circle are where</p>
+      $$\sin(\theta - \alpha) = -\frac{\Gamma}{4\pi a V_\infty}$$
+      <p>The velocity in the airfoil plane is $\dfrac{dW}{dz} = \dfrac{dW/d\zeta}{dz/d\zeta}$. At the trailing edge the
+        denominator is zero, so the velocity is infinite unless the numerator is zero too. That is the Kutta condition in
+        this language: the rear stagnation point of the circle must sit exactly on $\zeta = c$.</p>
+
+      <h2>4. Applying the Kutta condition</h2>
+      <p>The point $\zeta = c$ is at the angle $\theta = -\beta$ on the circle, with</p>
+      $$\beta = \arctan\frac{\varepsilon_y}{1+\varepsilon_x}$$
+      <p>Setting the rear stagnation point there, $\sin(-\beta - \alpha) = -\Gamma/(4\pi a V_\infty)$, gives</p>
+      $$\Gamma = 4\pi a V_\infty \sin(\alpha + \beta)$$
+      <p>and, by the Kutta–Joukowski theorem, the lift per unit span and the lift coefficient are</p>
+      $$L' = \rho_\infty V_\infty \Gamma, \qquad c_l = \frac{L'}{\tfrac12 \rho_\infty V_\infty^2\, c_{ch}} = \frac{8\pi a}{c_{ch}}\sin(\alpha + \beta)$$
+      <div class="symbols">
+        <p>$L'$: lift per unit span; $\rho_\infty$: free-stream density; $c_l$: lift coefficient</p>
+        <p>$\beta$: angle of the trailing-edge point on the circle, measured from the circle centre</p>
+        <p>$c_{ch}$: chord of the airfoil (about $4c$ for thin airfoils)</p>
+      </div>
+      <p>For a thin airfoil, $a \approx c$ and $c_{ch} \approx 4c$, so</p>
+      $$c_l \approx 2\pi \sin(\alpha + \beta) \approx 2\pi(\alpha - \alpha_{L=0}), \qquad \alpha_{L=0} = -\beta$$
+      <p>The lift slope is about $2\pi$ per radian, and camber ($\varepsilon_y > 0$) shifts the zero-lift angle to a
+        negative value. These are exactly the results of thin airfoil theory (lesson 04).</p>
+    </div>
+
+    <!-- Key results -->
+    <div class="tab-panel prose" id="p-results">
+      <div class="box result"><div class="box-title">Kutta condition</div>
+        <p>The circulation around an airfoil is the one that makes the flow leave the sharp trailing edge smoothly, with a finite velocity.</p></div>
+      <div class="box result"><div class="box-title">Joukowski airfoil</div>
+        <p>$z = \zeta + c^2/\zeta$ maps a circle through $\zeta = c$ into an airfoil with a cusped trailing edge. Thickness comes from $\varepsilon_x$, camber from $\varepsilon_y$.</p></div>
+      <div class="box result"><div class="box-title">Circulation and lift</div>
+        <p>$\Gamma = 4\pi a V_\infty \sin(\alpha + \beta)$ and $L' = \rho_\infty V_\infty \Gamma$. For thin airfoils $c_l \approx 2\pi(\alpha - \alpha_{L=0})$ with $\alpha_{L=0} = -\beta$.</p></div>
+      <div class="box warn"><div class="box-title">Limits</div>
+        <p>The theory has no viscosity: no drag, and no stall. Real airfoils follow the linear lift curve only up to
+          moderate angles of attack, before the boundary layer separates.</p></div>
+    </div>
+
+    <!-- Try this -->
+    <div class="tab-panel prose" id="p-try">
+      <ol>
+        <li><b>No circulation.</b> With the default airfoil at α = 8° and Γ = 0, look at the trailing edge: the rear stagnation point (red) sits on the upper surface, and the flow from the lower surface turns sharply round the edge. The TE ring is orange.</li>
+        <li><b>The pressure says the same.</b> In the Cp plot, the curves plunge at the trailing edge: an infinite velocity there.</li>
+        <li><b>Find it by hand.</b> Move the circulation slider until the rear stagnation point reaches the trailing edge and the ring turns green. Note the value.</li>
+        <li><b>Let the rule do it.</b> Press <em>Apply Kutta condition</em>. The circulation jumps to $\sin(\alpha+\beta)$, the flow leaves the trailing edge smoothly, and $c_l$ matches the “with Kutta” value.</li>
+        <li><b>Lift slope.</b> Keep Kutta on and change α. For the <em>Flat plate</em> preset, $c_l$ is close to $2\pi \sin\alpha$: about 0.55 at 5°.</li>
+        <li><b>Camber.</b> Switch to <em>Circular arc</em>: at α = 0 the airfoil already makes lift, and the zero-lift angle becomes negative.</li>
+        <li><b>The circle plane.</b> Watch the small diagram: everything you do to the airfoil is a flow around a circle, mapped. The orange point at $\zeta = 1$ becomes the trailing edge.</li>
+      </ol>
+    </div>
+
+    <!-- References -->
+    <div class="tab-panel" id="p-refs">
+      <ul class="refs">
+        <li>J. D. Anderson, <em>Fundamentals of Aerodynamics</em>, McGraw-Hill, Chapter 4: the Kutta condition, Kelvin’s circulation theorem and the starting vortex.</li>
+        <li>J. Katz and A. Plotkin, <em>Low-Speed Aerodynamics</em>, Cambridge University Press, Chapter 6: the complex potential, the Kutta–Joukowski theorem, conformal mapping and the Joukowski transformation (Section 6.5).</li>
+        <li>Content based on the course Aerodynamics I (AE2130-I) followed at Delft University of Technology. Figures and interactive tools are original and computed from the equations above.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager"></nav>
+  </main>
+</div>
+
+<footer><div class="inner">
+  <p>Interactive Fluid Mechanics · a personal project by Álvaro San Román Benítez.</p>
+  <p>Not affiliated with or endorsed by any university.</p>
+</div></footer>
+
+<script src="../assets/js/common.js"></script>
+<script src="../assets/js/lessons.js"></script>
+<script src="../assets/js/kutta.js"></script>
+</body>
+</html>
