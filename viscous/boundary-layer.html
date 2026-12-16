@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The boundary layer idea · Interactive Fluid Mechanics</title>
+<meta name="description" content="Interactive lesson: flow over a flat plate, the no-slip condition and Prandtl's boundary layer. Change the fluid, speed and length and see how thin the layer is.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="../assets/css/style.css">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+</head>
+<body data-lesson="13" data-root="../">
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="6" fill="none" stroke="currentColor" stroke-width="2"/>
+        <path d="M2 9 C 10 9 11 4 16 4 S 22 9 30 9 M2 23 C 10 23 11 28 16 28 S 22 23 30 23" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/></svg>
+      <span class="full">Interactive Fluid Mechanics</span>
+    </a>
+    <nav>
+      <a href="../index.html#aero1">Aerodynamics I</a>
+      <a href="../index.html#aero2">Aerodynamics II</a>
+      <a href="../index.html#viscous">Viscous Flows</a>
+      <a href="../index.html#internal">Internal Flows</a>
+      <a href="../about.html">About</a>
+    </nav>
+    <button class="menu-btn" type="button">☰ Lessons</button>
+    <button class="theme-btn" type="button">☾ Dark</button>
+  </div>
+</header>
+
+<div class="app">
+  <aside class="sidebar" id="sidebar"></aside>
+
+  <main class="lesson-main">
+    <div class="lesson-head">
+      <div>
+        <div class="meta">Viscous Flows · Lesson 13</div>
+        <h1>The boundary layer idea</h1>
+        <p class="sub">A real fluid sticks to every wall it touches, yet at high Reynolds number almost all of the flow
+          behaves as if it had no viscosity at all. Prandtl’s answer: viscosity only matters in a very thin layer next to
+          the wall. Change the fluid, the speed and the plate length, and see how thin that layer really is.</p>
+      </div>
+    </div>
+
+    <!-- ===== interactive stage ===== -->
+    <section class="stage-wrap" aria-label="Flat-plate boundary layer explorer">
+      <div>
+        <div class="stage">
+          <canvas id="bl-flow" aria-label="Boundary layer growing along a flat plate"></canvas>
+          <div class="telemetry">
+            <div class="chip"><div class="lab">Plate Reynolds number <span style="text-transform:none">Re<sub>L</sub></span></div><div class="val" id="bl-rel">—</div></div>
+            <div class="chip"><div class="lab">At the probe: <span style="text-transform:none">Re<sub>x</sub></span></div><div class="val" id="bl-rex">—</div></div>
+            <div class="chip"><div class="lab">Regime at the probe</div><div class="val" id="bl-reg">—</div></div>
+            <div class="chip"><div class="lab">Thickness <span style="text-transform:none">δ</span> (99 %)</div><div class="val" id="bl-d">—</div></div>
+            <div class="chip"><div class="lab">Displacement <span style="text-transform:none">δ*</span></div><div class="val" id="bl-ds">—</div></div>
+            <div class="chip"><div class="lab"><span style="text-transform:none">δ / x</span></div><div class="val" id="bl-dx">—</div></div>
+          </div>
+        </div>
+        <div class="subplot">
+          <canvas id="bl-prof" aria-label="Velocity profile at the probe"></canvas>
+          <div class="cap">Velocity profile at the probe, drawn to true scale in y. The velocity goes from zero at the wall
+            (no-slip) to the free-stream value within the distance δ.</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>Fluid (20 °C)</h3>
+        <div class="btn-row">
+          <button class="btn on" data-fluid="air">Air</button>
+          <button class="btn" data-fluid="water">Water</button>
+          <button class="btn" data-fluid="oil">SAE 30 oil</button>
+          <button class="btn" data-fluid="glycerin">Glycerin</button>
+        </div>
+        <div class="hint">Kinematic viscosity <span style="white-space:nowrap">ν = <span id="bl-nu">—</span></span></div>
+
+        <h3 style="margin-top:12px">Flow</h3>
+        <div class="control">
+          <label for="bl-u"><span>Free-stream speed U∞</span> <output id="bl-u-out">10 m/s</output></label>
+          <input id="bl-u" type="range" min="-2" max="2.3" step="0.01" value="1">
+        </div>
+        <div class="control">
+          <label for="bl-l"><span>Plate length L</span> <output id="bl-l-out">1.00 m</output></label>
+          <input id="bl-l" type="range" min="-2" max="0.7" step="0.01" value="0">
+        </div>
+        <div class="control">
+          <label for="bl-probe"><span>Probe position x / L</span> <output id="bl-probe-out">0.60</output></label>
+          <input id="bl-probe" type="range" min="0.02" max="1" step="0.01" value="0.6">
+        </div>
+
+        <h3 style="margin-top:12px">View</h3>
+        <div class="btn-row">
+          <button class="btn on" id="bl-mag">Stretch vertical scale: ON</button>
+          <button class="btn on" id="bl-particles">Particles</button>
+        </div>
+        <div class="legend">
+          <span><i style="background:var(--accent-2)"></i>Edge of the boundary layer, δ</span>
+          <span><i style="background:var(--accent)"></i>Displacement thickness, δ* (dashed)</span>
+          <span><i style="background:var(--ink)"></i>Velocity profiles</span>
+        </div>
+        <div class="box warn" id="bl-warn" hidden><div class="box-title">Reynolds number too low</div>
+          <p>Below about Re<sub>L</sub> = 1000 the layer is not thin compared with the plate, and the boundary-layer
+            approximation breaks down. The drawing is only indicative here.</p></div>
+      </div>
+    </section>
+
+    <!-- ===== guide ===== -->
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" aria-selected="true"  data-panel="p-overview">Overview</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-theory">Theory</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-results">Key results</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-try">Try this</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-refs">References</button>
+    </div>
+
+    <!-- Overview -->
+    <div class="tab-panel show prose" id="p-overview">
+      <p>The Aerodynamics I lessons treated air as inviscid. That works remarkably well for lift and pressure, but it
+        predicts zero drag on any body (d’Alembert’s paradox), and it lets the flow slide along the wall, which a real
+        fluid never does.</p>
+      <p>In 1904 Ludwig Prandtl resolved this. At high Reynolds number the effect of viscosity is confined to a thin
+        <strong>boundary layer</strong> next to the wall. Inside it, the velocity rises from zero at the wall to the
+        outer value. Outside it, the inviscid theory you already know holds.</p>
+      <div class="keyparts">
+        <div class="keypart"><b>No-slip</b><p>At a solid wall the fluid has the velocity of the wall: zero, for a wall at rest.</p></div>
+        <div class="keypart"><b>Reynolds number</b><p>The ratio of inertial to viscous effects. For aircraft it is in the millions.</p></div>
+        <div class="keypart"><b>Thin layer</b><p>The layer thickness scales as $\delta/x \sim 1/\sqrt{Re_x}$: the higher the Reynolds number, the thinner it is.</p></div>
+        <div class="keypart"><b>Two regions</b><p>Viscous inside the layer, inviscid outside. The outer flow sets the pressure inside the layer.</p></div>
+      </div>
+      <div class="box idea"><div class="box-title">Why the vertical scale is stretched</div>
+        <p>For air at 10 m/s over a 1 m plate the layer is only a few millimetres thick at the trailing edge. Drawn to
+          true scale it is nearly invisible, which is exactly Prandtl’s point. The explorer stretches the vertical
+          direction so you can see inside it. Turn the stretching off to see the real proportions.</p></div>
+    </div>
+
+    <!-- Theory -->
+    <div class="tab-panel prose" id="p-theory">
+      <h2>1. Viscosity and the no-slip condition</h2>
+      <p>In a Newtonian fluid flowing parallel to a wall, the shear stress is proportional to the velocity gradient:</p>
+      $$\tau = \mu \frac{\partial u}{\partial y}, \qquad \nu = \frac{\mu}{\rho}$$
+      <div class="symbols">
+        <p>$\tau$: shear stress; $u$: velocity component along the wall; $y$: distance from the wall</p>
+        <p>$\mu$: dynamic viscosity; $\rho$: density; $\nu$: kinematic viscosity</p>
+      </div>
+      <p>At a solid wall the fluid does not slip: it moves with the wall. For a plate at rest, $u = v = 0$ at $y = 0$.
+        Far from the wall the fluid moves at the free-stream speed $U_\infty$, so somewhere in between the velocity has
+        to change.</p>
+
+      <h2>2. The Reynolds number and the paradox</h2>
+      $$Re_L = \frac{\rho U_\infty L}{\mu} = \frac{U_\infty L}{\nu}$$
+      <div class="symbols">
+        <p>$Re_L$: Reynolds number based on a length $L$ (here the plate length); $U_\infty$: free-stream speed</p>
+      </div>
+      <p>It compares inertial and viscous effects. For a wing, $Re$ is of the order of $10^6$–$10^7$, so viscosity looks
+        negligible. But dropping the viscous terms from the Navier–Stokes equations lowers their order: the inviscid
+        (Euler) equations can no longer satisfy the no-slip condition, and potential flow predicts no drag at all.
+        Viscosity cannot be dropped everywhere.</p>
+
+      <h2>3. Prandtl’s idea: a thin layer</h2>
+      <p>Near the wall the velocity changes over a small distance $\delta$, so the viscous term is large there even if
+        $\nu$ is small. The layer is as thick as it needs to be for inertia and viscosity to balance. At a distance $x$
+        from the leading edge:</p>
+      $$u\frac{\partial u}{\partial x} \sim \frac{U_\infty^2}{x}, \qquad \nu\frac{\partial^2 u}{\partial y^2} \sim \frac{\nu U_\infty}{\delta^2}
+        \quad\Longrightarrow\quad \frac{\delta}{x} \sim \frac{1}{\sqrt{Re_x}}, \qquad Re_x = \frac{U_\infty x}{\nu}$$
+      <div class="symbols">
+        <p>$\delta$: boundary-layer thickness; $x$: distance from the leading edge; $Re_x$: local Reynolds number</p>
+        <p>$\sim$: “of the same order of magnitude as”</p>
+      </div>
+      <p>From continuity, the velocity normal to the wall is small too: $v \sim U_\infty \delta / x$.</p>
+
+      <h2>4. The boundary-layer equations</h2>
+      <p>Keeping only the largest terms in the Navier–Stokes equations for steady, two-dimensional, incompressible flow
+        gives Prandtl’s boundary-layer equations:</p>
+      $$\frac{\partial u}{\partial x} + \frac{\partial v}{\partial y} = 0$$
+      $$u\frac{\partial u}{\partial x} + v\frac{\partial u}{\partial y} = U_e\frac{dU_e}{dx} + \nu\frac{\partial^2 u}{\partial y^2}$$
+      <div class="symbols">
+        <p>$v$: velocity component normal to the wall</p>
+        <p>$U_e(x)$: velocity at the edge of the layer, given by the outer inviscid flow (for a flat plate, $U_e = U_\infty$)</p>
+      </div>
+      <p>The momentum equation across the layer reduces to $\partial p/\partial y \approx 0$: the pressure does not change
+        through the layer. It is imposed by the outer flow, through Bernoulli: $-\frac{1}{\rho}\frac{dp}{dx} = U_e \frac{dU_e}{dx}$.
+        The boundary conditions are $u = v = 0$ at $y = 0$ and $u \to U_e$ far from the wall.</p>
+
+      <h2>5. Measures of thickness</h2>
+      <p>The velocity approaches $U_e$ only gradually, so the thickness needs a definition. The usual one is
+        $\delta_{99}$, the height where $u = 0.99\,U_e$. A more physical measure is the <strong>displacement
+        thickness</strong>:</p>
+      $$\delta^* = \int_0^\infty \left(1 - \frac{u}{U_e}\right) dy$$
+      <div class="symbols">
+        <p>$\delta_{99}$: height where the velocity reaches 99 % of the edge velocity</p>
+        <p>$\delta^*$: displacement thickness, the distance by which the outer streamlines are pushed away from the wall</p>
+      </div>
+      <p>For the laminar flat plate, the exact similarity solution (Blasius, lesson 15) gives</p>
+      $$\frac{\delta_{99}}{x} \approx \frac{4.91}{\sqrt{Re_x}}, \qquad \frac{\delta^*}{x} \approx \frac{1.721}{\sqrt{Re_x}}$$
+      <p>The first constant is often rounded to 5.0.</p>
+
+      <h2>6. Laminar and turbulent</h2>
+      <p>A laminar layer does not stay laminar forever. On a smooth flat plate, transition to turbulence typically starts
+        around $Re_x \approx 5\times10^5$, although it can range from about $3\times10^5$ to $3\times10^6$ depending on the
+        disturbances in the free stream and the roughness of the wall (lesson 17). A turbulent layer is thicker and grows
+        faster. A common estimate, with the profile $u/U_\infty \approx (y/\delta)^{1/7}$, is</p>
+      $$\frac{\delta}{x} \approx \frac{0.16}{Re_x^{1/7}}$$
+      <p>The explorer blends the two between $Re_x = 5\times10^5$ and $10^6$. This is only an illustration: the
+        turbulent estimate assumes a layer that is turbulent from the leading edge.</p>
+    </div>
+
+    <!-- Key results -->
+    <div class="tab-panel prose" id="p-results">
+      <div class="box result"><div class="box-title">No-slip</div>
+        <p>At a wall at rest, $u = v = 0$. Viscosity is what lets the flow adjust from zero at the wall to the free stream.</p></div>
+      <div class="box result"><div class="box-title">Thin layer</div>
+        <p>$\delta/x \sim 1/\sqrt{Re_x}$. For the laminar flat plate $\delta_{99}/x \approx 4.91/\sqrt{Re_x}$ and $\delta^*/x \approx 1.721/\sqrt{Re_x}$.</p></div>
+      <div class="box result"><div class="box-title">Pressure</div>
+        <p>$\partial p/\partial y \approx 0$ across the layer: the outer inviscid flow imposes the pressure on the wall.</p></div>
+      <div class="box warn"><div class="box-title">Limits</div>
+        <p>The theory needs a large Reynolds number and a layer that stays attached. Near separation (lesson 16) and at
+          low Reynolds number the layer is no longer thin, and the approximation fails.</p></div>
+    </div>
+
+    <!-- Try this -->
+    <div class="tab-panel prose" id="p-try">
+      <ol>
+        <li><b>How thin?</b> With air at 10 m/s on a 1 m plate, read δ at the trailing edge (probe at 1.00). Then switch off the vertical stretching.</li>
+        <li><b>Square root law.</b> Move the probe from 0.25 to 1.00 while the layer is laminar: δ doubles when x is four times larger.</li>
+        <li><b>Faster means thinner.</b> Increase U∞ and watch δ shrink, until transition appears and the layer suddenly thickens.</li>
+        <li><b>Viscous fluids.</b> Switch to glycerin at a low speed. The layer becomes thick, and below Re<sub>L</sub> ≈ 1000 the boundary-layer idea stops being a good approximation.</li>
+        <li><b>Displacement.</b> Watch the particles just above the layer: they move slightly away from the wall. That is the displacement effect, measured by δ*.</li>
+      </ol>
+    </div>
+
+    <!-- References -->
+    <div class="tab-panel" id="p-refs">
+      <ul class="refs">
+        <li>F. M. White, <em>Viscous Fluid Flow</em>, McGraw-Hill: Chapter 1 (no-slip, viscosity, the boundary-layer concept), Chapter 2 (the equations of motion), Section 4.3 (the Blasius solution) and Chapter 6 (turbulent flat-plate estimates).</li>
+        <li>Fluid properties at 20 °C from standard tables (White).</li>
+        <li>Content based on the course Viscous Flows (AE4120) followed at Delft University of Technology. Figures and interactive tools are original and computed from the equations above.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager"></nav>
+  </main>
+</div>
+
+<footer><div class="inner">
+  <p>Interactive Fluid Mechanics · a personal project by Álvaro San Román Benítez.</p>
+  <p>Not affiliated with or endorsed by any university.</p>
+</div></footer>
+
+<script src="../assets/js/common.js"></script>
+<script src="../assets/js/lessons.js"></script>
+<script src="../assets/js/bl-intro.js"></script>
+</body>
+</html>

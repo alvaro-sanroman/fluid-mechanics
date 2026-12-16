@@ -30,7 +30,7 @@ const COURSES = [
   { id: 'viscous', title: 'Viscous Flows', code: 'AE4120', short: 'Viscous',
     blurb: 'Boundary layers, separation and turbulence.',
     lessons: [
-      { n: 13, guide: true, title: 'The boundary layer idea', desc: 'Prandtl’s thin layer where viscosity matters.', art: 'bl' },
+      { n: 13, title: 'The boundary layer idea', desc: 'Prandtl’s thin layer where viscosity matters.', art: 'bl', href: 'viscous/boundary-layer.html' },
       { n: 14, title: 'Exact viscous solutions', desc: 'Couette, Poiseuille and stagnation-point flow.', art: 'couette' },
       { n: 15, title: 'Blasius & similarity', desc: 'The flat-plate laminar boundary layer.', art: 'bl' },
       { n: 16, title: 'Pressure gradients & separation', desc: 'Falkner–Skan profiles and when the flow detaches.', art: 'sep' },
