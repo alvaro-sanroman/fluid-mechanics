@@ -37,14 +37,15 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = cssVar('--stage'); ctx.fillRect(0, 0, W, H);
     const dt = 0.02;
-    ctx.strokeStyle = cssVar('--accent'); ctx.lineWidth = 1.4; ctx.lineCap = 'round';
+    ctx.strokeStyle = cssVar('--accent'); ctx.lineWidth = parseFloat(cssVar('--hero-width')) || 1.4; ctx.lineCap = 'round';
+    const alpha = parseFloat(cssVar('--hero-alpha')) || 0.65;
     for (const p of P) {
       const [u1, v1] = vel(p.x, p.y);
       const [u2, v2] = vel(p.x + .5 * dt * u1, p.y + .5 * dt * v1);
       p.x += dt * u2; p.y += dt * v2; p.life--;
       p.trail.push([p.x, p.y]); if (p.trail.length > 18) p.trail.shift();
       if (p.x > XMAX || p.y > YMAX || p.y < YMIN || p.x * p.x + p.y * p.y < 1 || p.life < 0) { spawn(p, p.life < 0); continue; }
-      ctx.globalAlpha = 0.65; ctx.beginPath();
+      ctx.globalAlpha = alpha; ctx.beginPath();
       p.trail.forEach((q, i) => i ? ctx.lineTo(X(q[0]), Y(q[1])) : ctx.moveTo(X(q[0]), Y(q[1])));
       ctx.stroke();
     }
