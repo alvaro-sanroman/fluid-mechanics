@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Speed of sound &amp; Mach number · Interactive Fluid Mechanics</title>
+<meta name="description" content="Interactive lesson: how sound pulses from a moving source form a Mach cone, the speed of sound, the Mach number, stagnation conditions and when a flow becomes compressible.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="../assets/css/style.css">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+</head>
+<body data-lesson="7" data-root="../">
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="6" fill="none" stroke="currentColor" stroke-width="2"/>
+        <path d="M2 9 C 10 9 11 4 16 4 S 22 9 30 9 M2 23 C 10 23 11 28 16 28 S 22 23 30 23" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/></svg>
+      <span class="full">Interactive Fluid Mechanics</span>
+    </a>
+    <nav>
+      <a href="../index.html#aero1">Aerodynamics I</a>
+      <a href="../index.html#aero2">Aerodynamics II</a>
+      <a href="../index.html#viscous">Viscous Flows</a>
+      <a href="../index.html#internal">Internal Flows</a>
+      <a href="../about.html">About</a>
+    </nav>
+    <button class="menu-btn" type="button">☰ Lessons</button>
+    <button class="theme-btn" type="button">☾ Dark</button>
+  </div>
+</header>
+
+<div class="app">
+  <aside class="sidebar" id="sidebar"></aside>
+
+  <main class="lesson-main">
+    <div class="lesson-head">
+      <div>
+        <div class="meta">Aerodynamics II · Lesson 07</div>
+        <h1>Speed of sound &amp; Mach number</h1>
+        <p class="sub">A body moving through air sends out pressure disturbances that travel at the speed of sound. Whether
+          they can run ahead of the body depends on one number, the Mach number. It also tells you when the density of
+          the air stops being constant.</p>
+      </div>
+    </div>
+
+    <!-- ===== interactive stage ===== -->
+    <section class="stage-wrap" aria-label="Moving sound source explorer">
+      <div>
+        <div class="stage">
+          <canvas id="sm-flow" aria-label="Sound pulses from a moving source"></canvas>
+          <div class="telemetry">
+            <div class="chip"><div class="lab">Speed of sound <span style="text-transform:none">a</span></div><div class="val" id="sm-a">—</div></div>
+            <div class="chip"><div class="lab">Flight speed <span style="text-transform:none">V</span></div><div class="val" id="sm-v">—</div></div>
+            <div class="chip"><div class="lab">Regime</div><div class="val" id="sm-reg">—</div></div>
+            <div class="chip"><div class="lab">Mach angle <span style="text-transform:none">μ</span></div><div class="val" id="sm-mu">—</div></div>
+            <div class="chip"><div class="lab"><span style="text-transform:none">T<sub>0</sub>/T</span></div><div class="val" id="sm-t0">—</div></div>
+            <div class="chip"><div class="lab"><span style="text-transform:none">p<sub>0</sub>/p</span></div><div class="val" id="sm-p0">—</div></div>
+            <div class="chip"><div class="lab"><span style="text-transform:none">ρ<sub>0</sub>/ρ</span></div><div class="val" id="sm-r0">—</div></div>
+            <div class="chip"><div class="lab">Density rise if stopped <span style="text-transform:none">(ρ<sub>0</sub> − ρ)/ρ</span></div><div class="val" id="sm-dr">—</div></div>
+          </div>
+        </div>
+        <div class="subplot">
+          <canvas id="sm-plot" aria-label="Isentropic static to total ratios against Mach number"></canvas>
+          <div class="cap">Static-to-total ratios for an isentropic flow of air. Below M ≈ 0.3 (green band) the density
+            changes by less than about 5 %, and the flow can be treated as incompressible.</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>Source</h3>
+        <div class="control">
+          <label for="sm-m"><span>Mach number M</span> <output id="sm-m-out">0.60</output></label>
+          <input id="sm-m" type="range" min="0" max="3" step="0.01" value="0.6">
+        </div>
+        <div class="btn-row">
+          <button class="btn" data-m="0">At rest</button>
+          <button class="btn" data-m="0.6">M = 0.6</button>
+          <button class="btn" data-m="1">M = 1</button>
+          <button class="btn" data-m="2">M = 2</button>
+        </div>
+
+        <h3 style="margin-top:12px">Air</h3>
+        <div class="control">
+          <label for="sm-t"><span>Static temperature T</span> <output id="sm-t-out">288 K (15 °C)</output></label>
+          <input id="sm-t" type="range" min="200" max="330" step="0.5" value="288.15">
+          <div class="hint">About 217 K in the lower stratosphere (11–20 km), 288 K at sea level in the standard atmosphere.</div>
+        </div>
+
+        <h3 style="margin-top:12px">View</h3>
+        <div class="btn-row"><button class="btn on" id="sm-play">Pause</button></div>
+        <div class="legend">
+          <span><i style="background:var(--accent)"></i>Sound pulses (wavefronts)</span>
+          <span><i class="dot" style="background:var(--accent-2)"></i>Source</span>
+          <span><i style="background:var(--danger)"></i>Mach wave</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== guide ===== -->
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" aria-selected="true"  data-panel="p-overview">Overview</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-theory">Theory</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-results">Key results</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-try">Try this</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-refs">References</button>
+    </div>
+
+    <!-- Overview -->
+    <div class="tab-panel show prose" id="p-overview">
+      <p>Every body moving through air pushes on it, and those small pressure disturbances spread out at the
+        <strong>speed of sound</strong>. In subsonic flight they travel ahead of the body and “warn” the air that it is
+        coming, so the flow adjusts smoothly. In supersonic flight they cannot: they pile up into a cone, the Mach wave,
+        and the air ahead receives no signal at all.</p>
+      <p>The same number that decides this, the <strong>Mach number</strong>, also measures how much the density of the
+        air changes when the flow speeds up or slows down. At low Mach number the change is so small that the flow can be
+        treated as incompressible, as in Aerodynamics I. At higher Mach numbers it cannot.</p>
+      <div class="keyparts">
+        <div class="keypart"><b>Speed of sound</b><p>$a = \sqrt{\gamma R T}$ depends only on the temperature: about 340 m/s at sea level.</p></div>
+        <div class="keypart"><b>Mach number</b><p>$M = V/a$: the flow speed measured in units of the speed of sound.</p></div>
+        <div class="keypart"><b>Mach cone</b><p>For $M &gt; 1$ the disturbances are confined to a cone of half-angle $\mu = \arcsin(1/M)$.</p></div>
+        <div class="keypart"><b>Compressibility</b><p>Below $M \approx 0.3$ the density changes by less than about 5 %.</p></div>
+      </div>
+    </div>
+
+    <!-- Theory -->
+    <div class="tab-panel prose" id="p-theory">
+      <h2>1. Compressibility</h2>
+      <p>The compressibility of a fluid measures how much its volume changes when the pressure changes:</p>
+      $$\tau = -\frac{1}{v}\frac{dv}{dp}, \qquad \frac{d\rho}{\rho} = \tau\, dp$$
+      <div class="symbols">
+        <p>$\tau$: compressibility; $v = 1/\rho$: specific volume (volume per unit mass); $p$: pressure; $\rho$: density</p>
+      </div>
+      <p>A flow changes its pressure as it changes its speed. For a gas, $\tau$ is large, so at high speeds the
+        pressure changes are large enough to change the density noticeably. That is a compressible flow.</p>
+
+      <h2>2. The speed of sound</h2>
+      <p>A sound wave is a very weak pressure disturbance. Across it the changes are infinitesimal and there is no heat
+        transfer or friction to speak of, so the process is isentropic. Applying mass and momentum conservation across the
+        wave gives</p>
+      $$a = \sqrt{\left(\frac{\partial p}{\partial \rho}\right)_s} = \sqrt{\frac{\gamma p}{\rho}} = \sqrt{\gamma R T}$$
+      <div class="symbols">
+        <p>$a$: speed of sound; subscript $s$: at constant entropy</p>
+        <p>$\gamma = c_p/c_v$: ratio of specific heats (1.4 for air); $R$: specific gas constant (287 J/(kg·K) for air); $T$: static temperature</p>
+      </div>
+      <p>For a perfect gas it depends only on the temperature: 340.3 m/s at 288.15 K, 295 m/s at 216.65 K.</p>
+
+      <h2>3. Mach number and Mach angle</h2>
+      $$M = \frac{V}{a}$$
+      <div class="symbols">
+        <p>$M$: Mach number; $V$: flow speed</p>
+      </div>
+      <p>The flow is called subsonic for $M &lt; 1$ and supersonic for $M &gt; 1$. As a rough guide, the regime
+        between about 0.8 and 1.2, where both subsonic and supersonic regions appear around a body, is transonic, and above
+        about 5 the flow is hypersonic.</p>
+      <p>When a source moves faster than sound, the pulses it emitted earlier are all inside a cone with the source at
+        its tip. In the time $t$ the source moves $Vt$ while the first pulse grows to radius $at$, so the half-angle of the
+        cone is</p>
+      $$\sin\mu = \frac{at}{Vt} = \frac{1}{M}$$
+      <div class="symbols">
+        <p>$\mu$: Mach angle; the cone itself is the Mach wave</p>
+      </div>
+
+      <h2>4. Total (stagnation) conditions</h2>
+      <p>For an adiabatic flow of a calorically perfect gas, the energy equation is</p>
+      $$c_p T + \frac{V^2}{2} = c_p T_0$$
+      <div class="symbols">
+        <p>$c_p$: specific heat at constant pressure; $T_0$: total temperature, reached if the flow is brought to rest adiabatically</p>
+      </div>
+      <p>Using $c_p = \gamma R/(\gamma-1)$ and $a^2 = \gamma R T$, and, if the deceleration is also isentropic,
+        $p \propto \rho^\gamma \propto T^{\gamma/(\gamma-1)}$:</p>
+      $$\frac{T_0}{T} = 1 + \frac{\gamma-1}{2}M^2, \qquad \frac{p_0}{p} = \left(1 + \frac{\gamma-1}{2}M^2\right)^{\frac{\gamma}{\gamma-1}}, \qquad \frac{\rho_0}{\rho} = \left(1 + \frac{\gamma-1}{2}M^2\right)^{\frac{1}{\gamma-1}}$$
+      <div class="symbols">
+        <p>$p_0$, $\rho_0$: total pressure and density, reached if the flow is brought to rest isentropically</p>
+      </div>
+
+      <h2>5. Critical conditions</h2>
+      <p>The conditions the flow would have if it were brought, isentropically, to exactly $M = 1$ are marked with an
+        asterisk. Setting $M = 1$ above:</p>
+      $$\frac{T^*}{T_0} = \frac{2}{\gamma+1} = 0.833, \qquad \frac{p^*}{p_0} = 0.528, \qquad \frac{\rho^*}{\rho_0} = 0.634 \qquad (\gamma = 1.4)$$
+      <p>With $a^* = \sqrt{\gamma R T^*}$, the characteristic Mach number $M^* = V/a^*$ is related to $M$ by</p>
+      $$M^{*2} = \frac{(\gamma+1)M^2}{2 + (\gamma-1)M^2}$$
+      <p>It is used in the normal shock relations of lesson 08.</p>
+
+      <h2>6. When is a flow compressible?</h2>
+      <p>The density ratio shows how much the density changes when the flow is brought to rest. For small $M$,</p>
+      $$\frac{\rho_0}{\rho} \approx 1 + \frac{M^2}{2}$$
+      <p>so the relative change $(\rho_0 - \rho)/\rho \approx M^2/2$ grows with $M^2$. At $M = 0.32$ it reaches about 5 %. Below $M \approx 0.3$ the density can be treated
+        as constant, and the incompressible theory of Aerodynamics I applies.</p>
+    </div>
+
+    <!-- Key results -->
+    <div class="tab-panel prose" id="p-results">
+      <div class="box result"><div class="box-title">Speed of sound</div>
+        <p>$a = \sqrt{\gamma R T}$: about 340 m/s at sea level, 295 m/s in the lower stratosphere.</p></div>
+      <div class="box result"><div class="box-title">Mach angle</div>
+        <p>$\mu = \arcsin(1/M)$, only for $M &gt; 1$. The faster the flow, the narrower the cone.</p></div>
+      <div class="box result"><div class="box-title">Isentropic relations</div>
+        <p>$T_0/T = 1 + \frac{\gamma-1}{2}M^2$, with $p_0/p$ and $\rho_0/\rho$ its powers $\gamma/(\gamma-1)$ and $1/(\gamma-1)$.</p></div>
+      <div class="box warn"><div class="box-title">Limits</div>
+        <p>$T_0$ only needs an adiabatic deceleration; $p_0$ and $\rho_0$ need an isentropic one. Across a shock (lesson 08) $T_0$ stays the same but $p_0$ drops.</p></div>
+    </div>
+
+    <!-- Try this -->
+    <div class="tab-panel prose" id="p-try">
+      <ol>
+        <li><b>At rest.</b> With M = 0 the pulses are concentric circles: sound spreads equally in every direction.</li>
+        <li><b>Subsonic.</b> At M = 0.6 the pulses bunch up ahead of the source but still reach the air in front of it.</li>
+        <li><b>Sonic.</b> At M = 1 every pulse touches the source: they pile up into a single front, the origin of the “sound barrier”.</li>
+        <li><b>Supersonic.</b> At M = 2 the pulses are confined to a cone of 30°. Ahead of it is a zone of silence.</li>
+        <li><b>Compressibility.</b> Watch the density rise if the flow is brought to rest: 4.6 % at M = 0.3, about 26 % at M = 0.7.</li>
+        <li><b>Temperature.</b> Lower T to 217 K: the speed of sound drops to about 295 m/s, so the same speed is a higher Mach number.</li>
+      </ol>
+    </div>
+
+    <!-- References -->
+    <div class="tab-panel" id="p-refs">
+      <ul class="refs">
+        <li>J. D. Anderson, <em>Fundamentals of Aerodynamics</em>, McGraw-Hill, Chapters 7 and 8: compressibility, the speed of sound, the energy equation, total and critical conditions, and when a flow can be treated as incompressible. Chapter 9: the Mach angle.</li>
+        <li>Content based on the course Aerodynamics II (AE2130-III) followed at Delft University of Technology. Figures and interactive tools are original and computed from the equations above.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager"></nav>
+  </main>
+</div>
+
+<footer><div class="inner">
+  <p>Interactive Fluid Mechanics · a personal project by Álvaro San Román Benítez.</p>
+  <p>Not affiliated with or endorsed by any university.</p>
+</div></footer>
+
+<script src="../assets/js/common.js"></script>
+<script src="../assets/js/lessons.js"></script>
+<script src="../assets/js/sound-mach.js"></script>
+</body>
+</html>
