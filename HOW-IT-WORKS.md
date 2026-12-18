@@ -682,3 +682,53 @@ Go to that line in VS Code. Same idea as MATLAB's red error messages.
 - **KaTeX: list of supported functions** (katex.org). Which LaTeX commands work in the equations.
 
 The fastest way to learn is to change something small in this site, save, and see what happens.
+
+---
+
+## 13. Exercises
+
+Every built lesson has an **Exercises** tab. The exercises are written for this site (not copied from the course), and each one can be regenerated with new numbers or assumptions.
+
+**Files**
+
+```
+assets/js/exercises/
+├── engine.js            the shared engine: draws the cards, checks answers, shows solutions
+├── building-blocks.js   exercises of lesson 01
+├── lifting-cylinder.js  lesson 02
+└── ...                  one file per lesson
+```
+
+**How a lesson page uses them**
+
+1. In the tabs, a button `data-panel="p-ex"` and a panel `<div class="tab-panel prose" id="p-ex">`.
+2. Inside the panel: `<div class="exercises" data-set="normal-shock"></div>`. The `data-set` name must match the name used in the exercise file.
+3. At the bottom of the page, after `lessons.js`:
+   ```html
+   <script src="../assets/js/exercises/engine.js"></script>
+   <script src="../assets/js/exercises/normal-shock.js"></script>
+   ```
+
+**Anatomy of one exercise** (inside `EX.register('set-name', [ ... ])`)
+
+```js
+{
+  title: 'State behind a normal shock',
+  versions: ['Given M₁', 'Given the pressure jump', 'Given M₂'],   // buttons A, B, C (optional)
+  gen(v) {                                  // v = chosen version; called again on "New numbers"
+    const M1 = rnd(1.2, 4, 0.05);           // random value between 1.2 and 4, step 0.05
+    if (v === 1) { ... }                    // change the assumption or the unknown for version B
+    const p2 = ...;                         // compute the answers with the lesson's equations
+    return {
+      text:    `<p>Air at $M_1 = ${M1}$ ...</p>`,                              // statement, $...$ for maths
+      answers: [{ label: 'p<sub>2</sub>', unit: 'kPa', value: p2 }],           // tol: { rel: 0.01 } by default
+      steps:   [ `$$\\frac{p_2}{p_1} = ... = ${L(p2)}$$` ],                    // worked solution, one step each
+    };
+  }
+}
+```
+
+- Each exercise has 1–3 versions: the same scenario with one assumption changed or a different unknown, so that between them they cover every case.
+- `rnd(a, b, step)` draws a value, `pick([...])` chooses one item, `f(x)` formats a number for text and `L(x)` (alias of `tex`) for LaTeX.
+- Inside the backtick strings every LaTeX backslash is written twice: `\\frac`, `\\times`.
+- For angles use an absolute tolerance, for example `tol: { abs: 0.2 }`.
