@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thin airfoil theory · Interactive Fluid Mechanics</title>
+<meta name="description" content="Interactive lesson: a vortex sheet on the camber line gives the lift, zero-lift angle and pitching moment of any thin airfoil. Change the NACA camber and see the results.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="../assets/css/style.css">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+</head>
+<body data-lesson="4" data-root="../">
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="6" fill="none" stroke="currentColor" stroke-width="2"/>
+        <path d="M2 9 C 10 9 11 4 16 4 S 22 9 30 9 M2 23 C 10 23 11 28 16 28 S 22 23 30 23" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/></svg>
+      <span class="full">Interactive Fluid Mechanics</span>
+    </a>
+    <nav>
+      <a href="../index.html#aero1">Aerodynamics I</a>
+      <a href="../index.html#aero2">Aerodynamics II</a>
+      <a href="../index.html#viscous">Viscous Flows</a>
+      <a href="../index.html#internal">Internal Flows</a>
+      <a href="../index.html#design">Aircraft Design</a>
+      <a href="../about.html">About</a>
+    </nav>
+    <button class="menu-btn" type="button">☰ Lessons</button>
+    <button class="theme-btn" type="button">☾ Dark</button>
+  </div>
+</header>
+
+<div class="app">
+  <aside class="sidebar" id="sidebar"></aside>
+
+  <main class="lesson-main">
+    <div class="lesson-head">
+      <div>
+        <div class="meta">Aerodynamics I · Lesson 04</div>
+        <h1>Thin airfoil theory</h1>
+        <p class="sub">Replace the airfoil by a sheet of vortices along its camber line, ask the flow to follow that line,
+          and the lift and moment of any thin airfoil come out of a few integrals. Change the camber and its position, and
+          watch the zero-lift angle, the load along the chord and the pitching moment respond.</p>
+      </div>
+    </div>
+
+    <section class="stage-wrap" aria-label="Thin airfoil theory explorer">
+      <div>
+        <div class="stage">
+          <canvas id="ta-flow" aria-label="Flow around a cambered thin airfoil"></canvas>
+          <div class="telemetry">
+            <div class="chip"><div class="lab">Section</div><div class="val" id="ta-name">—</div></div>
+            <div class="chip"><div class="lab">Lift <span style="text-transform:none">c<sub>l</sub></span></div><div class="val" id="ta-cl">—</div></div>
+            <div class="chip"><div class="lab">Zero-lift angle <span style="text-transform:none">α<sub>L=0</sub></span></div><div class="val" id="ta-al0">—</div></div>
+            <div class="chip"><div class="lab">Moment <span style="text-transform:none">c<sub>m,c/4</sub></span></div><div class="val" id="ta-cm">—</div></div>
+            <div class="chip"><div class="lab">Centre of pressure <span style="text-transform:none">x<sub>cp</sub>/c</span></div><div class="val" id="ta-xcp">—</div></div>
+            <div class="chip"><div class="lab"><span style="text-transform:none">A<sub>0</sub> · A<sub>1</sub> · A<sub>2</sub></span></div><div class="val" id="ta-a" style="font-size:14px">—</div></div>
+          </div>
+        </div>
+        <div class="subplot">
+          <canvas id="ta-plot" aria-label="Load distribution and lift curve"></canvas>
+          <div class="cap">Left: the load along the chord, ΔCp = 2γ/V∞, infinite at the leading edge unless the airfoil is at its ideal
+            angle. Right: the lift curve, a straight line of slope 2π per radian through α<sub>L=0</sub>; the red dot is the current state.</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>Camber line (NACA 4-digit)</h3>
+        <div class="control">
+          <label for="ta-m"><span>Maximum camber m</span> <output id="ta-m-out">2.0 %</output></label>
+          <input id="ta-m" type="range" min="0" max="9" step="0.5" value="2">
+        </div>
+        <div class="control">
+          <label for="ta-p"><span>Position of max camber p</span> <output id="ta-p-out">40 %</output></label>
+          <input id="ta-p" type="range" min="1" max="9" step="1" value="4">
+        </div>
+        <div class="btn-row">
+          <button class="btn" data-naca="0,4">Flat plate</button>
+          <button class="btn" data-naca="2,4">NACA 24xx</button>
+          <button class="btn" data-naca="4,4">NACA 44xx</button>
+          <button class="btn" data-naca="4,5">Parabolic (45xx)</button>
+        </div>
+        <div class="hint">Thin airfoil theory ignores thickness, so only the first two digits matter.</div>
+
+        <h3 style="margin-top:12px">Flow</h3>
+        <div class="control">
+          <label for="ta-alpha"><span>Angle of attack α</span> <output id="ta-alpha-out">4.0°</output></label>
+          <input id="ta-alpha" type="range" min="-8" max="14" step="0.5" value="4">
+        </div>
+
+        <h3 style="margin-top:12px">View</h3>
+        <div class="btn-row">
+          <button class="btn on" id="ta-sheet">Load on the camber line</button>
+          <button class="btn on" id="ta-particles">Particles</button>
+        </div>
+        <div class="legend">
+          <span><i style="background:var(--ink)"></i>Camber line (vortex sheet)</span>
+          <span><i style="background:var(--accent-2)"></i>Local load ΔCp</span>
+          <span><i class="dot" style="background:var(--accent)"></i>Quarter chord</span>
+          <span><i class="dot" style="background:var(--danger)"></i>Centre of pressure (cp)</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" aria-selected="true"  data-panel="p-overview">Overview</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-theory">Theory</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-results">Key results</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-try">Try this</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-ex">Exercises</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-refs">References</button>
+    </div>
+
+    <div class="tab-panel show prose" id="p-overview">
+      <p>Real airfoils are thin: their thickness is around 12 % of the chord and their camber a few percent. Thin airfoil
+        theory uses this to simplify the problem enormously. The airfoil is replaced by a <strong>vortex sheet</strong>, a
+        continuous line of vortices of strength $\gamma(x)$ per unit length, placed along the camber line.</p>
+      <p>The strength of the sheet is chosen so that the camber line becomes a streamline, and so that the Kutta condition
+        holds at the trailing edge. Everything else, the lift, the pitching moment, the centre of pressure, follows.</p>
+      <div class="keyparts">
+        <div class="keypart"><b>Lift slope 2π</b><p>Every thin airfoil has $c_l = 2\pi(\alpha - \alpha_{L=0})$, whatever its camber.</p></div>
+        <div class="keypart"><b>Camber shifts the curve</b><p>Camber only moves the zero-lift angle, $\alpha_{L=0} &lt; 0$ for positive camber.</p></div>
+        <div class="keypart"><b>Aerodynamic centre</b><p>The moment about the quarter chord does not change with $\alpha$.</p></div>
+        <div class="keypart"><b>Centre of pressure</b><p>For a cambered airfoil it moves with $\alpha$, which is why $c/4$ is the better reference.</p></div>
+      </div>
+      <div class="box idea"><div class="box-title">What the picture shows</div>
+        <p>The streamlines are computed from the vortex sheet itself, split into 90 small vortices along the camber line. The
+          orange bars are the local load, the difference in pressure coefficient between the lower and upper surface.</p></div>
+    </div>
+
+    <div class="tab-panel prose" id="p-theory">
+      <h2>1. The vortex sheet and the fundamental equation</h2>
+      <p>Place a vortex sheet of strength $\gamma(\xi)$ along the chord (for a thin airfoil, the camber line is so close to the
+        chord that the sheet can sit on the chord while the boundary condition is still applied with the camber slope). The
+        velocity it induces normal to the chord at $x$ must cancel the normal component of the free stream relative to the
+        camber line:</p>
+      $$\frac{1}{2\pi}\int_0^c \frac{\gamma(\xi)\, d\xi}{x - \xi} = V_\infty\left(\alpha - \frac{dz}{dx}\right)$$
+      <div class="symbols">
+        <p>$\gamma(\xi)$: strength of the vortex sheet per unit length at $\xi$; $c$: chord; $x$, $\xi$: positions along the chord</p>
+        <p>$z(x)$: camber line; $dz/dx$: its slope; $\alpha$: angle of attack (radians); $V_\infty$: free-stream speed</p>
+      </div>
+      <p>This is the <strong>fundamental equation of thin airfoil theory</strong>. The Kutta condition adds $\gamma(c) = 0$.</p>
+
+      <h2>2. The change of variable</h2>
+      <p>The equation is solved with the substitution</p>
+      $$\xi = \frac{c}{2}(1 - \cos\theta), \qquad x = \frac{c}{2}(1 - \cos\theta_0)$$
+      <p>which runs from $\theta = 0$ at the leading edge to $\theta = \pi$ at the trailing edge.</p>
+      <div class="symbols"><p>$\theta$, $\theta_0$: angular coordinates of $\xi$ and $x$ along the chord</p></div>
+
+      <h2>3. The symmetric airfoil</h2>
+      <p>With $dz/dx = 0$ the solution that satisfies the Kutta condition is</p>
+      $$\gamma(\theta) = 2\alpha V_\infty \frac{1 + \cos\theta}{\sin\theta}$$
+      <p>Integrating it gives the circulation, the lift and the moments:</p>
+      $$\Gamma = \pi \alpha c V_\infty, \qquad c_l = 2\pi\alpha, \qquad c_{m,le} = -\frac{c_l}{4}, \qquad c_{m,c/4} = 0$$
+      <div class="symbols">
+        <p>$\Gamma$: total circulation; $c_l$: lift coefficient; $c_{m,le}$, $c_{m,c/4}$: moment coefficients about the leading edge and the quarter chord (positive nose up)</p>
+      </div>
+      <p>The centre of pressure and the aerodynamic centre are both at the quarter chord.</p>
+
+      <h2>4. The cambered airfoil</h2>
+      <p>With camber, the sheet is written as a Fourier series:</p>
+      $$\gamma(\theta) = 2V_\infty\left[A_0\frac{1 + \cos\theta}{\sin\theta} + \sum_{n=1}^{\infty} A_n \sin n\theta\right]$$
+      <p>Putting it into the fundamental equation and comparing it with the Fourier series of the camber slope gives the coefficients:</p>
+      $$A_0 = \alpha - \frac{1}{\pi}\int_0^\pi \frac{dz}{dx}\, d\theta_0, \qquad A_n = \frac{2}{\pi}\int_0^\pi \frac{dz}{dx}\cos n\theta_0\, d\theta_0$$
+      <div class="symbols"><p>$A_0, A_1, A_2, \dots$: Fourier coefficients; only $A_0$ depends on $\alpha$</p></div>
+      <p>From them:</p>
+      $$c_l = \pi(2A_0 + A_1) = 2\pi(\alpha - \alpha_{L=0}), \qquad \alpha_{L=0} = -\frac{1}{\pi}\int_0^\pi \frac{dz}{dx}(\cos\theta_0 - 1)\, d\theta_0$$
+      $$c_{m,c/4} = \frac{\pi}{4}(A_2 - A_1), \qquad \frac{x_{cp}}{c} = \frac14\left[1 + \frac{\pi}{c_l}(A_1 - A_2)\right]$$
+      <div class="symbols">
+        <p>$\alpha_{L=0}$: zero-lift angle of attack; $x_{cp}$: position of the centre of pressure from the leading edge</p>
+      </div>
+
+      <h2>5. Load distribution</h2>
+      <p>Across the sheet the tangential velocity jumps by $\gamma$, so the pressure difference between lower and upper surface is</p>
+      $$\Delta C_p = C_{p,l} - C_{p,u} = \frac{2\gamma}{V_\infty}$$
+      <p>The $A_0$ term makes it infinite at the leading edge. It vanishes only at the <strong>ideal angle of attack</strong>,
+        where $A_0 = 0$ and the flow enters the leading edge smoothly.</p>
+
+      <h2>6. The aerodynamic centre</h2>
+      <p>$c_{m,c/4}$ contains only $A_1$ and $A_2$, which depend on the camber and not on $\alpha$. So the moment about the
+        quarter chord is constant with angle of attack: the quarter chord is the <strong>aerodynamic centre</strong>. The
+        centre of pressure, in contrast, moves forward as $c_l$ grows and runs off to infinity as $c_l \to 0$.</p>
+    </div>
+
+    <div class="tab-panel prose" id="p-results">
+      <div class="box result"><div class="box-title">Lift</div>
+        <p>$c_l = 2\pi(\alpha - \alpha_{L=0})$: slope $2\pi$ per radian for every thin airfoil.</p></div>
+      <div class="box result"><div class="box-title">Zero-lift angle</div>
+        <p>$\alpha_{L=0} = -\frac{1}{\pi}\int_0^\pi \frac{dz}{dx}(\cos\theta_0 - 1)\,d\theta_0$, negative for positive camber. For a NACA 2412, $\alpha_{L=0} = -2.08^\circ$.</p></div>
+      <div class="box result"><div class="box-title">Moment</div>
+        <p>$c_{m,c/4} = \frac{\pi}{4}(A_2 - A_1)$, independent of $\alpha$: the aerodynamic centre is at $c/4$. Symmetric airfoils: $c_{m,c/4} = 0$.</p></div>
+      <div class="box warn"><div class="box-title">Limits</div>
+        <p>Thickness is ignored, so the theory gives no information on the pressure peaks or on thickness effects, and the flow is
+          inviscid: no drag, no stall. Lesson 05 (panel methods) adds the real shape.</p></div>
+    </div>
+
+    <div class="tab-panel prose" id="p-try">
+      <ol>
+        <li><b>Flat plate.</b> Choose <em>Flat plate</em>: α<sub>L=0</sub> = 0, c<sub>m,c/4</sub> = 0 and the centre of pressure sits on the quarter chord.</li>
+        <li><b>Add camber.</b> Choose <em>NACA 24xx</em>: the lift curve moves left to α<sub>L=0</sub> = −2.08° and c<sub>m,c/4</sub> becomes −0.053.</li>
+        <li><b>Aerodynamic centre.</b> Keep the NACA 24xx and change α. c<sub>m,c/4</sub> does not move, but the red dot (centre of pressure) does.</li>
+        <li><b>Ideal angle.</b> With <em>Parabolic (45xx)</em>, set α = 0°: the load has no peak at the leading edge, because A<sub>0</sub> = 0.</li>
+        <li><b>Where the camber is.</b> Move p from 20 % to 70 % at fixed m: aft camber gives a more negative α<sub>L=0</sub> and a much larger nose-down moment.</li>
+      </ol>
+    </div>
+
+    <div class="tab-panel prose" id="p-ex">
+      <div class="exercises" data-set="thin-airfoil"></div>
+    </div>
+
+    <div class="tab-panel" id="p-refs">
+      <ul class="refs">
+        <li>J. D. Anderson, <em>Fundamentals of Aerodynamics</em>, McGraw-Hill, Chapter 4: the vortex sheet, thin airfoil theory for symmetric and cambered airfoils, and the aerodynamic centre.</li>
+        <li>J. Katz and A. Plotkin, <em>Low-Speed Aerodynamics</em>, Cambridge University Press, Chapter 5: small-disturbance flow over two-dimensional airfoils.</li>
+        <li>Content based on the course Aerodynamics I (AE2130-I) followed at Delft University of Technology. Figures and interactive tools are original and computed from the equations above.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager"></nav>
+  </main>
+</div>
+
+<footer><div class="inner">
+  <p>Interactive Fluid Mechanics · a personal project by Álvaro San Román Benítez.</p>
+  <p>Not affiliated with or endorsed by any university.</p>
+</div></footer>
+
+<script src="../assets/js/common.js"></script>
+<script src="../assets/js/lessons.js"></script>
+<script src="../assets/js/exercises/engine.js"></script>
+<script src="../assets/js/airfoil-tools.js"></script>
+<script src="../assets/js/exercises/thin-airfoil.js"></script>
+<script src="../assets/js/thin-airfoil.js"></script>
+</body>
+</html>

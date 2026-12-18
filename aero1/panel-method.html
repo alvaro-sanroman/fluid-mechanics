@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vortex panel method · Interactive Fluid Mechanics</title>
+<meta name="description" content="Interactive lesson: solve the flow around any NACA airfoil with linear vortex panels, the Kutta condition and a linear system, and watch the result converge with the number of panels.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="../assets/css/style.css">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+</head>
+<body data-lesson="5" data-root="../">
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="6" fill="none" stroke="currentColor" stroke-width="2"/>
+        <path d="M2 9 C 10 9 11 4 16 4 S 22 9 30 9 M2 23 C 10 23 11 28 16 28 S 22 23 30 23" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/></svg>
+      <span class="full">Interactive Fluid Mechanics</span>
+    </a>
+    <nav>
+      <a href="../index.html#aero1">Aerodynamics I</a>
+      <a href="../index.html#aero2">Aerodynamics II</a>
+      <a href="../index.html#viscous">Viscous Flows</a>
+      <a href="../index.html#internal">Internal Flows</a>
+      <a href="../index.html#design">Aircraft Design</a>
+      <a href="../about.html">About</a>
+    </nav>
+    <button class="menu-btn" type="button">☰ Lessons</button>
+    <button class="theme-btn" type="button">☾ Dark</button>
+  </div>
+</header>
+
+<div class="app">
+  <aside class="sidebar" id="sidebar"></aside>
+
+  <main class="lesson-main">
+    <div class="lesson-head">
+      <div>
+        <div class="meta">Aerodynamics I · Lesson 05</div>
+        <h1>Vortex panel method</h1>
+        <p class="sub">Thin airfoil theory ignores thickness. To get the pressure on the real shape, cover the surface with
+          straight panels, put a vortex sheet on each one, and solve a linear system so that no flow goes through any panel.
+          Change the number of panels and watch the answer converge.</p>
+      </div>
+    </div>
+
+    <section class="stage-wrap" aria-label="Vortex panel method explorer">
+      <div>
+        <div class="stage">
+          <canvas id="pm-flow" aria-label="Flow around an airfoil computed with vortex panels"></canvas>
+          <div class="telemetry">
+            <div class="chip"><div class="lab">Section</div><div class="val" id="pm-name">—</div></div>
+            <div class="chip"><div class="lab"><span style="text-transform:none">c<sub>l</sub></span>, panel method</div><div class="val" id="pm-cl">—</div></div>
+            <div class="chip"><div class="lab"><span style="text-transform:none">c<sub>l</sub></span>, thin airfoil theory</div><div class="val" id="pm-clt">—</div></div>
+            <div class="chip"><div class="lab"><span style="text-transform:none">c<sub>m,c/4</sub></span>, panel method</div><div class="val" id="pm-cm">—</div></div>
+            <div class="chip"><div class="lab"><span style="text-transform:none">c<sub>m,c/4</sub></span>, thin airfoil</div><div class="val" id="pm-cmt">—</div></div>
+            <div class="chip"><div class="lab">Lowest <span style="text-transform:none">C<sub>p</sub></span></div><div class="val" id="pm-cpmin">—</div></div>
+            <div class="chip"><div class="lab">System size</div><div class="val" id="pm-size" style="font-size:14px">—</div></div>
+          </div>
+        </div>
+        <div class="subplot">
+          <canvas id="pm-cp" aria-label="Pressure coefficient on the airfoil surface"></canvas>
+          <div class="cap">Pressure coefficient at the control points. Blue: upper surface. Orange dashed: lower surface. With few
+            panels the dots are sparse; add panels and the curve converges.</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>Airfoil (NACA 4-digit)</h3>
+        <div class="control">
+          <label for="pm-m"><span>Maximum camber m</span> <output id="pm-m-out">2 %</output></label>
+          <input id="pm-m" type="range" min="0" max="9" step="1" value="2">
+        </div>
+        <div class="control">
+          <label for="pm-p"><span>Position of max camber p</span> <output id="pm-p-out">40 %</output></label>
+          <input id="pm-p" type="range" min="1" max="9" step="1" value="4">
+        </div>
+        <div class="control">
+          <label for="pm-t"><span>Thickness t</span> <output id="pm-t-out">12 %</output></label>
+          <input id="pm-t" type="range" min="1" max="30" step="1" value="12">
+        </div>
+        <div class="btn-row">
+          <button class="btn" data-naca4="0,4,12">NACA 0012</button>
+          <button class="btn" data-naca4="2,4,12">NACA 2412</button>
+          <button class="btn" data-naca4="4,4,15">NACA 4415</button>
+          <button class="btn" data-naca4="0,4,24">NACA 0024</button>
+        </div>
+
+        <h3 style="margin-top:12px">Flow and panels</h3>
+        <div class="control">
+          <label for="pm-alpha"><span>Angle of attack α</span> <output id="pm-alpha-out">4.0°</output></label>
+          <input id="pm-alpha" type="range" min="-8" max="14" step="0.5" value="4">
+        </div>
+        <div class="control">
+          <label for="pm-n"><span>Number of panels N</span> <output id="pm-n-out">40</output></label>
+          <input id="pm-n" type="range" min="8" max="200" step="2" value="40">
+        </div>
+
+        <h3 style="margin-top:12px">View</h3>
+        <div class="btn-row">
+          <button class="btn on" id="pm-panels">Nodes and control points</button>
+          <button class="btn on" id="pm-particles">Particles</button>
+        </div>
+        <div class="legend">
+          <span><i class="dot" style="background:var(--accent-2)"></i>Panel nodes (unknown γ)</span>
+          <span><i class="dot" style="background:var(--accent)"></i>Control points (no flow through)</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" aria-selected="true"  data-panel="p-overview">Overview</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-theory">Theory</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-results">Key results</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-try">Try this</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-ex">Exercises</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-refs">References</button>
+    </div>
+
+    <div class="tab-panel show prose" id="p-overview">
+      <p>Analytical potential-flow solutions exist only for special shapes: the circle, the Joukowski airfoils, the thin
+        airfoil. For any other airfoil the flow has to be computed. The <strong>panel method</strong> does it with the same
+        building blocks as before, but placed on the surface of the body.</p>
+      <p>The surface is divided into $N$ straight panels. Each carries a vortex sheet whose strength varies linearly
+        along it. The strengths are the unknowns, and they are found by asking that the flow does not go through the
+        surface at one point of each panel, and that the Kutta condition holds at the trailing edge.</p>
+      <div class="keyparts">
+        <div class="keypart"><b>Panels</b><p>The airfoil becomes a closed polygon of $N$ straight panels, finer near the leading and trailing edges.</p></div>
+        <div class="keypart"><b>Boundary condition</b><p>At each control point the velocity normal to the panel is zero.</p></div>
+        <div class="keypart"><b>Kutta condition</b><p>The sheet strength at the trailing edge is zero: $\gamma_1 + \gamma_{N+1} = 0$.</p></div>
+        <div class="keypart"><b>Linear system</b><p>$N+1$ equations, $N+1$ unknowns. Solve, then get velocity, pressure and forces.</p></div>
+      </div>
+      <div class="box idea"><div class="box-title">What the picture shows</div>
+        <p>Everything on screen is computed live in your browser: the system is solved each time you move a slider, and the
+          streamlines are drawn from the vortex strengths that come out of it.</p></div>
+    </div>
+
+    <div class="tab-panel prose" id="p-theory">
+      <h2>1. Discretising the surface</h2>
+      <p>The airfoil surface is replaced by $N$ straight panels joining $N+1$ nodes, numbered clockwise from the trailing edge
+        along the lower surface, round the leading edge and back along the upper surface. The nodes are clustered where the
+        surface curves fastest, with cosine spacing along the chord:</p>
+      $$\frac{x_k}{c} = \frac12\left[1 - \cos\left(\frac{\pi k}{n}\right)\right], \qquad k = 0, 1, \dots, n$$
+      <div class="symbols"><p>$x_k$: chordwise position of node $k$ on one surface; $n = N/2$: number of panels on each surface</p></div>
+
+      <h2>2. Vortex sheets on the panels</h2>
+      <p>On panel $j$, between nodes $j$ and $j+1$, the vortex sheet strength varies linearly from $\gamma_j$ to $\gamma_{j+1}$.
+        The velocity that this panel induces at a point can be integrated exactly. Written at the control point $i$ (the
+        middle of panel $i$), and split into the components normal and tangent to panel $i$, it is a linear combination of
+        $\gamma_j$ and $\gamma_{j+1}$ with geometric influence coefficients.</p>
+      <div class="symbols"><p>$\gamma_j$: vortex sheet strength at node $j$ (the unknowns)</p></div>
+
+      <h2>3. Flow tangency</h2>
+      <p>At each control point, the normal velocity from the free stream and from all the panels must add up to zero:</p>
+      $$\sum_{j=1}^{N+1} A^{n}_{ij}\,\gamma_j = -V_\infty\sin(\alpha - \theta_i), \qquad i = 1, \dots, N$$
+      <div class="symbols">
+        <p>$A^{n}_{ij}$: normal velocity induced at control point $i$ by a unit $\gamma_j$ (it depends only on the geometry)</p>
+        <p>$\theta_i$: angle of panel $i$ with the $x$ axis; $\alpha$: angle of attack</p>
+      </div>
+
+      <h2>4. Kutta condition</h2>
+      <p>The flow must leave the sharp trailing edge smoothly, so the sheet strength there vanishes. The first and last
+        nodes are both at the trailing edge, on the lower and upper surface:</p>
+      $$\gamma_1 + \gamma_{N+1} = 0$$
+      <p>This is the $(N+1)$-th equation. Without it the system has infinitely many solutions, one for each value of the
+        circulation, exactly as for the lifting cylinder of lesson 02.</p>
+
+      <h2>5. Velocity, pressure and forces</h2>
+      <p>Once the $\gamma_j$ are known, the velocity along the surface at each control point is the tangential component of
+        the free stream plus the tangential velocity from all panels:</p>
+      $$V_i = V_\infty\cos(\alpha - \theta_i) + \sum_{j=1}^{N+1} A^{t}_{ij}\,\gamma_j, \qquad C_{p,i} = 1 - \left(\frac{V_i}{V_\infty}\right)^2$$
+      <div class="symbols"><p>$A^{t}_{ij}$: tangential influence coefficients; $C_{p,i}$: pressure coefficient at control point $i$</p></div>
+      <p>The lift and moment follow by adding the pressure force on every panel. Alternatively, the total circulation
+        $\Gamma = \oint \gamma\, ds$ gives the lift through Kutta–Joukowski, $L' = \rho_\infty V_\infty \Gamma$.</p>
+
+      <h2>6. Convergence</h2>
+      <p>The answer depends on $N$. With too few panels the shape is crude and the leading-edge suction peak is missed.
+        As $N$ grows the results converge; for a smooth airfoil a hundred panels or so is plenty. The method is inviscid, so
+        it predicts no drag and no stall: it is the potential-flow solution for the real shape.</p>
+    </div>
+
+    <div class="tab-panel prose" id="p-results">
+      <div class="box result"><div class="box-title">The method</div>
+        <p>$N$ panels, $N+1$ unknown vortex strengths, $N$ flow-tangency equations plus the Kutta condition $\gamma_1 + \gamma_{N+1} = 0$.</p></div>
+      <div class="box result"><div class="box-title">Output</div>
+        <p>Surface velocity, $C_p$ distribution, lift and moment for any shape, including thickness.</p></div>
+      <div class="box result"><div class="box-title">Compared with thin airfoil theory</div>
+        <p>Thickness raises the lift slope slightly above $2\pi$ (about 0.60 instead of 0.55 at 5° for a NACA 0012) and gives the suction peak near the leading edge.</p></div>
+      <div class="box warn"><div class="box-title">Limits</div>
+        <p>Inviscid and incompressible: no drag, no stall, no boundary layer. Real lift curves fall below this one by a few percent because of the boundary layer.</p></div>
+    </div>
+
+    <div class="tab-panel prose" id="p-try">
+      <ol>
+        <li><b>Few panels.</b> Set N = 8. The airfoil becomes an octagon and the pressure curve is crude. Move up to 20, 40, 100 and watch c<sub>l</sub> settle.</li>
+        <li><b>Thickness.</b> Compare NACA 0012 and NACA 0024 at α = 5°: thin airfoil theory gives the same c<sub>l</sub>, but the panel method shows thickness raising it.</li>
+        <li><b>Camber.</b> With NACA 2412 at α = 0° there is lift already; the panel c<sub>m,c/4</sub> is close to the thin airfoil value.</li>
+        <li><b>Suction peak.</b> At α = 10° the lowest C<sub>p</sub> on the upper surface near the leading edge becomes very negative: this steep peak is where real airfoils start to stall.</li>
+        <li><b>Zero lift.</b> Set NACA 0012 at α = 0°: the upper and lower curves fall on top of each other and c<sub>l</sub> = 0.</li>
+      </ol>
+    </div>
+
+    <div class="tab-panel prose" id="p-ex">
+      <div class="exercises" data-set="panel-method"></div>
+    </div>
+
+    <div class="tab-panel" id="p-refs">
+      <ul class="refs">
+        <li>J. D. Anderson, <em>Fundamentals of Aerodynamics</em>, McGraw-Hill, Chapter 4: lifting flows over arbitrary bodies and the vortex panel numerical method.</li>
+        <li>J. Katz and A. Plotkin, <em>Low-Speed Aerodynamics</em>, Cambridge University Press, Chapter 11: two-dimensional panel methods, including the linear-strength vortex method and the lumped-vortex element.</li>
+        <li>Content based on the course Aerodynamics I (AE2130-I) followed at Delft University of Technology. Figures and interactive tools are original and computed from the equations above.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager"></nav>
+  </main>
+</div>
+
+<footer><div class="inner">
+  <p>Interactive Fluid Mechanics · a personal project by Álvaro San Román Benítez.</p>
+  <p>Not affiliated with or endorsed by any university.</p>
+</div></footer>
+
+<script src="../assets/js/common.js"></script>
+<script src="../assets/js/lessons.js"></script>
+<script src="../assets/js/exercises/engine.js"></script>
+<script src="../assets/js/airfoil-tools.js"></script>
+<script src="../assets/js/exercises/panel-method.js"></script>
+<script src="../assets/js/panel-method.js"></script>
+</body>
+</html>
