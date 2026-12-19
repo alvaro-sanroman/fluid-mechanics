@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quasi-1D nozzle flow · Interactive Fluid Mechanics</title>
+<meta name="description" content="Interactive lesson: a converging-diverging nozzle from a reservoir. Change the area ratio and the back pressure to see choking, a normal shock in the nozzle, over- and under-expanded jets.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="../assets/css/style.css">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+</head>
+<body data-lesson="11" data-root="../">
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="6" fill="none" stroke="currentColor" stroke-width="2"/>
+        <path d="M2 9 C 10 9 11 4 16 4 S 22 9 30 9 M2 23 C 10 23 11 28 16 28 S 22 23 30 23" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/></svg>
+      <span class="full">Interactive Fluid Mechanics</span>
+    </a>
+    <nav>
+      <a href="../index.html#aero1">Aerodynamics I</a>
+      <a href="../index.html#aero2">Aerodynamics II</a>
+      <a href="../index.html#viscous">Viscous Flows</a>
+      <a href="../index.html#internal">Internal Flows</a>
+      <a href="../index.html#design">Aircraft Design</a>
+      <a href="../about.html">About</a>
+    </nav>
+    <button class="menu-btn" type="button">☰ Lessons</button>
+    <button class="theme-btn" type="button">☾ Dark</button>
+  </div>
+</header>
+
+<div class="app">
+  <aside class="sidebar" id="sidebar"></aside>
+
+  <main class="lesson-main">
+    <div class="lesson-head">
+      <div>
+        <div class="meta">Aerodynamics II · Lesson 11</div>
+        <h1>Quasi-1D nozzle flow</h1>
+        <p class="sub">A converging-diverging nozzle fed from a reservoir. Lower the back pressure and watch the flow speed up until
+          the throat chokes, a normal shock appear in the diverging part and move out to the exit, and the jet go from over-expanded,
+          through the design condition, to under-expanded.</p>
+      </div>
+    </div>
+
+    <!-- ===== interactive stage ===== -->
+    <section class="stage-wrap" aria-label="Converging-diverging nozzle explorer">
+      <div>
+        <div class="stage">
+          <canvas id="nz-flow" aria-label="Converging-diverging nozzle coloured by Mach number, with the jet at the exit"></canvas>
+          <div class="telemetry">
+            <div class="chip"><div class="lab">Regime</div><div class="val" id="nz-reg" style="font-size:1rem">—</div></div>
+            <div class="chip"><div class="lab">Mass flow <span style="text-transform:none">ṁ/ṁ<sub>max</sub></span></div><div class="val" id="nz-mdot">—</div></div>
+            <div class="chip"><div class="lab">Throat Mach</div><div class="val" id="nz-mt">—</div></div>
+            <div class="chip"><div class="lab">Exit Mach <span style="text-transform:none">M<sub>e</sub></span></div><div class="val" id="nz-me">—</div></div>
+            <div class="chip"><div class="lab">Exit pressure <span style="text-transform:none">p<sub>e</sub>/p<sub>0</sub></span></div><div class="val" id="nz-pe">—</div></div>
+            <div class="chip"><div class="lab">Shock at <span style="text-transform:none">A<sub>s</sub>/A<sub>t</sub></span></div><div class="val" id="nz-xs">—</div></div>
+            <div class="chip"><div class="lab">Total pressure <span style="text-transform:none">p<sub>0,e</sub>/p<sub>0</sub></span></div><div class="val" id="nz-p0">—</div></div>
+          </div>
+          <div class="hint" id="nz-crit" style="padding:0 14px 12px"></div>
+        </div>
+        <div class="subplot">
+          <canvas id="nz-plot" aria-label="Pressure or Mach number along the nozzle"></canvas>
+          <div class="cap">Along the nozzle, from the inlet to the exit. Blue: the current solution; dashed grey: the two isentropic
+            solutions with a choked throat (subsonic and supersonic diverging part). On the right, the exit values that separate the
+            regimes and the back pressure p<sub>b</sub> (red dot).</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>Nozzle</h3>
+        <div class="control">
+          <label for="nz-ar"><span>Exit-to-throat area ratio A<sub>e</sub>/A<sub>t</sub></span> <output id="nz-ar-out">2.50</output></label>
+          <input id="nz-ar" type="range" min="1.1" max="5" step="0.05" value="2.5">
+        </div>
+        <h3 style="margin-top:12px">Back pressure</h3>
+        <div class="control">
+          <label for="nz-pb"><span>p<sub>b</sub>/p<sub>0</sub></span> <output id="nz-pb-out">0.600</output></label>
+          <input id="nz-pb" type="range" min="0.02" max="1" step="0.001" value="0.6">
+        </div>
+        <div class="btn-row">
+          <button class="btn" data-pb="p1">Just choked</button>
+          <button class="btn" data-pb="mid">Shock inside</button>
+          <button class="btn" data-pb="p2">Shock at exit</button>
+          <button class="btn" data-pb="over">Over-expanded</button>
+          <button class="btn" data-pb="p3">Design</button>
+          <button class="btn" data-pb="under">Under-expanded</button>
+        </div>
+        <h3 style="margin-top:12px">Plot</h3>
+        <div class="btn-row">
+          <button class="btn on" data-plot="p">Pressure p/p<sub>0</sub></button>
+          <button class="btn" data-plot="M">Mach number</button>
+        </div>
+        <h3 style="margin-top:12px">Gas, ratio of specific heats <span style="text-transform:none">γ</span></h3>
+        <div class="btn-row">
+          <button class="btn on" data-gamma="1.4">Air, γ = 1.4</button>
+          <button class="btn" data-gamma="1.667">Monatomic, γ = 5/3</button>
+        </div>
+        <div class="btn-row" style="margin-top:12px"><button class="btn on" id="nz-particles">Particles</button></div>
+        <div class="legend">
+          <span><i style="background:var(--accent)"></i>Colour: Mach number (blue slow, orange sonic, red fast)</span>
+          <span><i style="background:var(--danger)"></i>Normal or oblique shocks</span>
+          <span><i class="dot" style="background:var(--ink)"></i>Particles (move with the local speed)</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== guide ===== -->
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" aria-selected="true"  data-panel="p-overview">Overview</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-theory">Theory</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-results">Key results</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-try">Try this</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-ex">Exercises</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-refs">References</button>
+    </div>
+
+    <!-- Overview -->
+    <div class="tab-panel show prose" id="p-overview">
+      <p>Wind tunnels, rocket engines and jet engines all accelerate a gas from a reservoir at rest (total pressure $p_0$, total
+        temperature $T_0$) through a duct whose area changes slowly. Treating the flow as uniform over each cross-section gives the
+        <strong>quasi-one-dimensional</strong> model: everything depends only on the position $x$ along the duct and its area $A(x)$.</p>
+      <p>The key surprise is that a supersonic flow behaves the opposite way from a subsonic one: to speed up it needs a duct that
+        <em>widens</em>. So reaching supersonic speed takes a converging part, a <strong>throat</strong> where $M = 1$, and a
+        diverging part. What actually happens then depends on the pressure $p_b$ the nozzle exhausts into.</p>
+      <div class="keyparts">
+        <div class="keypart"><b>Area–velocity</b><p>$dA/A = (M^2 - 1)\,du/u$: subsonic flow speeds up in a contraction, supersonic flow in an expansion.</p></div>
+        <div class="keypart"><b>Choking</b><p>Once $M = 1$ at the throat, the mass flow cannot grow any more, whatever $p_b$ does.</p></div>
+        <div class="keypart"><b>Shock in the nozzle</b><p>For back pressures between $p_2$ and $p_1$, a normal shock stands in the diverging part.</p></div>
+        <div class="keypart"><b>Outside the nozzle</b><p>Below $p_2$ the flow inside no longer changes; oblique shocks or expansion fans at the lips match $p_b$.</p></div>
+      </div>
+      <div class="box idea"><div class="box-title">What the picture shows</div>
+        <p>The nozzle from the side, coloured by Mach number: blue where the flow is slow, orange at $M = 1$, red where it is
+          supersonic. The particles move with the local speed, so they crowd together where the gas is slow and dense. The buttons
+          under the back-pressure slider jump to each regime.</p></div>
+    </div>
+
+    <!-- Theory -->
+    <div class="tab-panel prose" id="p-theory">
+      <h2>1. Quasi-one-dimensional equations</h2>
+      <p>For steady flow through a duct of slowly varying area $A(x)$, with density $\rho$, velocity $u$, pressure $p$ and enthalpy $h$
+        uniform over each section, the conservation laws between two stations 1 and 2 are</p>
+      $$\rho_1 u_1 A_1 = \rho_2 u_2 A_2, \qquad p_1A_1 + \rho_1u_1^2A_1 + \int_{A_1}^{A_2} p\,dA = p_2A_2 + \rho_2u_2^2A_2, \qquad h_1 + \tfrac{1}{2}u_1^2 = h_2 + \tfrac{1}{2}u_2^2$$
+      <p>Away from shocks the flow is isentropic, so $p_0$ and $T_0$ stay constant and every local value follows from the local
+        Mach number $M$ through the isentropic relations, with $\gamma$ the ratio of specific heats:</p>
+      $$\frac{p}{p_0} = \left(1 + \frac{\gamma - 1}{2}M^2\right)^{-\frac{\gamma}{\gamma - 1}}, \qquad \frac{T}{T_0} = \left(1 + \frac{\gamma - 1}{2}M^2\right)^{-1}$$
+
+      <h2>2. The area–velocity relation</h2>
+      <p>Differentiating continuity and combining it with the momentum equation $dp = -\rho u\,du$ and $dp/d\rho = a^2$ ($a$ is the speed of sound) gives</p>
+      $$\frac{dA}{A} = \left(M^2 - 1\right)\frac{du}{u}$$
+      <ul>
+        <li><b>$M &lt; 1$:</b> a decreasing area speeds the flow up, as in a garden hose.</li>
+        <li><b>$M &gt; 1$:</b> an increasing area speeds it up; the density falls faster than the velocity rises.</li>
+        <li><b>$M = 1$:</b> only possible where $dA = 0$, at the minimum section: the throat.</li>
+      </ul>
+
+      <h2>3. The area–Mach number relation</h2>
+      <p>Call $A^*$ the area where the flow would reach $M = 1$ (the <strong>sonic area</strong>). Continuity between any section and that
+        one, $\rho u A = \rho^* a^* A^*$, written with the isentropic relations, gives</p>
+      $$\left(\frac{A}{A^*}\right)^2 = \frac{1}{M^2}\left[\frac{2}{\gamma + 1}\left(1 + \frac{\gamma - 1}{2}M^2\right)\right]^{\frac{\gamma + 1}{\gamma - 1}}$$
+      <p>Each value of $A/A^* &gt; 1$ has two solutions, one subsonic and one supersonic; which one applies depends on the conditions downstream.</p>
+
+      <h2>4. Choking and mass flow</h2>
+      <p>The mass flow through the nozzle is $\dot{m} = \rho u A$. Once the throat reaches $M = 1$ (so $A^* = A_t$, the throat area), it is</p>
+      $$\dot{m}_{max} = \frac{p_0A_t}{\sqrt{T_0}}\sqrt{\frac{\gamma}{R}\left(\frac{2}{\gamma + 1}\right)^{\frac{\gamma + 1}{\gamma - 1}}}$$
+      <p>with $R$ the specific gas constant (287 J/(kg K) for air). Lowering $p_b$ further does not increase it: the throat is
+        <strong>choked</strong>, because the information that the back pressure has dropped cannot travel upstream through the sonic throat.</p>
+
+      <h2>5. The regimes, as the back pressure falls</h2>
+      <p>For a nozzle of area ratio $A_e/A_t$, three exit pressures separate the regimes:</p>
+      <ul>
+        <li><b>$p_b &gt; p_1$ — not choked:</b> subsonic everywhere, $p_e = p_b$, mass flow below $\dot{m}_{max}$. $p_1$ is the exit pressure of
+          the subsonic solution for $A_e/A^* = A_e/A_t$.</li>
+        <li><b>$p_2 &lt; p_b &lt; p_1$ — normal shock inside:</b> supersonic after the throat up to a normal shock, subsonic after it. The shock
+          moves downstream as $p_b$ drops. $p_2$ is the pressure behind a normal shock standing exactly at the exit.</li>
+        <li><b>$p_3 &lt; p_b &lt; p_2$ — over-expanded:</b> supersonic in the whole diverging part with $p_e = p_3 &lt; p_b$; oblique shocks
+          at the lips raise the pressure of the jet to $p_b$.</li>
+        <li><b>$p_b = p_3$ — design:</b> the jet leaves at exactly the ambient pressure. $p_3$ is the exit pressure of the supersonic isentropic solution.</li>
+        <li><b>$p_b &lt; p_3$ — under-expanded:</b> the jet still has more pressure than the surroundings and expands further through Prandtl–Meyer fans at the lips.</li>
+      </ul>
+
+      <h2>6. A normal shock inside the nozzle</h2>
+      <p>Across the shock the total pressure falls, $p_{0,2} &lt; p_{0,1}$, while $T_0$ stays the same. Since the choked mass flow is
+        $\dot m \propto p_0A^*/\sqrt{T_0}$, the sonic area of the flow behind the shock is larger:</p>
+      $$p_{0,1}A_1^* = p_{0,2}A_2^*$$
+      <p>So the subsonic flow after the shock uses $A_e/A_2^*$ to find the exit Mach number. To locate the shock for a given $p_b$, one
+        convenient route uses only known quantities at the exit:</p>
+      $$\frac{p_e}{p_{0,1}}\,\frac{A_e}{A_t} = \frac{p_e}{p_{0,2}}\,\frac{A_e}{A_2^*} = \frac{1}{M_e}\left(\frac{2}{\gamma + 1}\right)^{\frac{\gamma + 1}{2(\gamma - 1)}}\left(1 + \frac{\gamma - 1}{2}M_e^2\right)^{-\frac{1}{2}}$$
+      <p>which gives the subsonic $M_e$ with $p_e = p_b$; then $p_{0,2}/p_{0,1}$, the Mach number just ahead of the shock from the
+        normal-shock total-pressure ratio, and the shock area from $A/A^*$.</p>
+    </div>
+
+    <!-- Key results -->
+    <div class="tab-panel prose" id="p-results">
+      <div class="box result"><div class="box-title">Area–velocity</div>
+        <p>$\dfrac{dA}{A} = (M^2 - 1)\dfrac{du}{u}$; $M = 1$ only at the throat.</p></div>
+      <div class="box result"><div class="box-title">Area–Mach</div>
+        <p>$\left(\dfrac{A}{A^*}\right)^2 = \dfrac{1}{M^2}\left[\dfrac{2}{\gamma + 1}\left(1 + \dfrac{\gamma - 1}{2}M^2\right)\right]^{\frac{\gamma + 1}{\gamma - 1}}$, a subsonic and a supersonic root.</p></div>
+      <div class="box result"><div class="box-title">Choked mass flow</div>
+        <p>$\dot{m} = 0.0404\,\dfrac{p_0A_t}{\sqrt{T_0}}$ for air in SI units; it depends only on the reservoir and the throat.</p></div>
+      <div class="box result"><div class="box-title">Shock in the nozzle</div>
+        <p>$p_{0,1}A_1^* = p_{0,2}A_2^*$; the shock lies inside for $p_2 &lt; p_b &lt; p_1$.</p></div>
+      <div class="box warn"><div class="box-title">Assumptions</div>
+        <p>Quasi-1D (slow area change, uniform sections), steady, inviscid and adiabatic, calorically perfect gas. In a real
+          over-expanded nozzle the boundary layer often separates behind the shock, so the flow differs from this model.</p></div>
+    </div>
+
+    <!-- Try this -->
+    <div class="tab-panel prose" id="p-try">
+      <ol>
+        <li><b>Choke it.</b> Start at p<sub>b</sub>/p<sub>0</sub> = 0.99 and lower it: the mass flow rises until the throat reaches M = 1, then stays at 1.000.</li>
+        <li><b>Move the shock.</b> Keep lowering p<sub>b</sub>: a shock appears at the throat and travels to the exit, and the total-pressure loss grows as it moves.</li>
+        <li><b>Nothing changes inside.</b> Below p<sub>2</sub> the curve inside the nozzle stays the same; only the jet changes, from oblique shocks to expansion fans.</li>
+        <li><b>Bigger area ratio.</b> Raise A<sub>e</sub>/A<sub>t</sub> to 4: the design exit Mach number rises to about 2.94 and the design back pressure falls sharply.</li>
+        <li><b>Two branches.</b> Switch the plot to Mach number: the two dashed curves are the two roots of the area–Mach relation for the same nozzle.</li>
+      </ol>
+    </div>
+
+    <div class="tab-panel prose" id="p-ex">
+      <div class="exercises" data-set="nozzle"></div>
+    </div>
+
+    <div class="tab-panel" id="p-refs">
+      <ul class="refs">
+        <li>J. D. Anderson, <em>Fundamentals of Aerodynamics</em>, McGraw-Hill, Chapter 10: quasi-one-dimensional flow, the area–velocity and area–Mach number relations, nozzle and diffuser flows, choking, and supersonic wind tunnels.</li>
+        <li>Content based on the course Aerodynamics II (AE2130-III) followed at Delft University of Technology. Figures and interactive tools are original and computed from the equations above.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager"></nav>
+  </main>
+</div>
+
+<footer><div class="inner">
+  <p>Interactive Fluid Mechanics · a personal project by Álvaro San Román Benítez.</p>
+  <p>Not affiliated with or endorsed by any university.</p>
+</div></footer>
+
+<script src="../assets/js/common.js"></script>
+<script src="../assets/js/lessons.js"></script>
+<script src="../assets/js/exercises/engine.js"></script>
+<script src="../assets/js/exercises/nozzle.js"></script>
+<script src="../assets/js/nozzle.js"></script>
+</body>
+</html>
