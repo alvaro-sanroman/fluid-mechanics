@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oblique shocks & the θ–β–M relation · Interactive Fluid Mechanics</title>
+<meta name="description" content="Interactive lesson: supersonic flow over a wedge, the oblique shock angle from the θ–β–M relation, weak and strong solutions, maximum deflection and detached shocks.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="../assets/css/style.css">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+</head>
+<body data-lesson="9" data-root="../">
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="6" fill="none" stroke="currentColor" stroke-width="2"/>
+        <path d="M2 9 C 10 9 11 4 16 4 S 22 9 30 9 M2 23 C 10 23 11 28 16 28 S 22 23 30 23" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/></svg>
+      <span class="full">Interactive Fluid Mechanics</span>
+    </a>
+    <nav>
+      <a href="../index.html#aero1">Aerodynamics I</a>
+      <a href="../index.html#aero2">Aerodynamics II</a>
+      <a href="../index.html#viscous">Viscous Flows</a>
+      <a href="../index.html#internal">Internal Flows</a>
+      <a href="../index.html#design">Aircraft Design</a>
+      <a href="../about.html">About</a>
+    </nav>
+    <button class="menu-btn" type="button">☰ Lessons</button>
+    <button class="theme-btn" type="button">☾ Dark</button>
+  </div>
+</header>
+
+<div class="app">
+  <aside class="sidebar" id="sidebar"></aside>
+
+  <main class="lesson-main">
+    <div class="lesson-head">
+      <div>
+        <div class="meta">Aerodynamics II · Lesson 09</div>
+        <h1>Oblique shocks &amp; the θ–β–M relation</h1>
+        <p class="sub">When a supersonic flow meets a wedge or a ramp, it cannot feel it in advance. It turns all at once,
+          through a straight shock that leans back at an angle β. Change the Mach number and the wedge angle, watch the shock
+          angle follow the θ–β–M relation, and push the wedge past the maximum deflection until the shock detaches.</p>
+      </div>
+    </div>
+
+    <!-- ===== interactive stage ===== -->
+    <section class="stage-wrap" aria-label="Oblique shock explorer">
+      <div>
+        <div class="stage">
+          <canvas id="os-flow" aria-label="Supersonic flow over a wedge with an oblique shock"></canvas>
+          <div class="telemetry">
+            <div class="chip"><div class="lab">Shock angle <span style="text-transform:none">β</span></div><div class="val" id="os-beta">—</div></div>
+            <div class="chip"><div class="lab">Downstream Mach <span style="text-transform:none">M<sub>2</sub></span></div><div class="val" id="os-m2">—</div></div>
+            <div class="chip"><div class="lab">Normal Mach <span style="text-transform:none">M<sub>n,1</sub></span></div><div class="val" id="os-mn1">—</div></div>
+            <div class="chip"><div class="lab">Pressure <span style="text-transform:none">p<sub>2</sub>/p<sub>1</sub></span></div><div class="val" id="os-pr">—</div></div>
+            <div class="chip"><div class="lab">Temperature <span style="text-transform:none">T<sub>2</sub>/T<sub>1</sub></span></div><div class="val" id="os-tr">—</div></div>
+            <div class="chip"><div class="lab">Total pressure <span style="text-transform:none">p<sub>0,2</sub>/p<sub>0,1</sub></span></div><div class="val" id="os-p0">—</div></div>
+            <div class="chip"><div class="lab">Max. deflection <span style="text-transform:none">θ<sub>max</sub></span></div><div class="val" id="os-thmax">—</div></div>
+          </div>
+          <div class="hint" id="os-det-note" hidden style="padding:0 14px 12px">Detached shock: the values shown are those
+            behind the normal part of the bow shock, on the centreline in front of the wedge.</div>
+        </div>
+        <div class="subplot">
+          <canvas id="os-plot" aria-label="Theta-beta-Mach diagram"></canvas>
+          <div class="cap">The θ–β–M diagram. Grey curves: M<sub>1</sub> = 1.2, 1.5, 2, 3, 5 and 10; blue: the current M<sub>1</sub>.
+            The filled dot is the shock shown above, the hollow one the other solution for the same θ. Dashed: the maximum
+            deflection θ<sub>max</sub>; dotted green: M<sub>2</sub> = 1 (below it the flow behind the shock is still supersonic).</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>Upstream flow</h3>
+        <div class="control">
+          <label for="os-m"><span>Upstream Mach number M<sub>1</sub></span> <output id="os-m-out">2.50</output></label>
+          <input id="os-m" type="range" min="1.05" max="6" step="0.01" value="2.5">
+        </div>
+        <h3 style="margin-top:12px">Wedge</h3>
+        <div class="control">
+          <label for="os-th"><span>Deflection angle θ</span> <output id="os-th-out">15.0°</output></label>
+          <input id="os-th" type="range" min="0" max="45" step="0.5" value="15">
+        </div>
+        <h3 style="margin-top:12px">Solution</h3>
+        <div class="btn-row">
+          <button class="btn on" data-sol="weak">Weak</button>
+          <button class="btn" data-sol="strong">Strong</button>
+        </div>
+        <h3 style="margin-top:12px">Gas, ratio of specific heats <span style="text-transform:none">γ</span></h3>
+        <div class="btn-row">
+          <button class="btn on" data-gamma="1.4">Air, γ = 1.4</button>
+          <button class="btn" data-gamma="1.667">Monatomic, γ = 5/3</button>
+        </div>
+        <h3 style="margin-top:12px">View</h3>
+        <div class="btn-row"><button class="btn on" id="os-particles">Particles</button></div>
+        <div class="legend">
+          <span><i style="background:var(--danger)"></i>Shock wave</span>
+          <span><i style="background:var(--ink-faint)"></i>Mach wave from the corner (dashed)</span>
+          <span><i style="background:var(--accent-2)"></i>Colour: static pressure</span>
+          <span><i class="dot" style="background:var(--accent)"></i>Particles (closer together = denser)</span>
+        </div>
+        <div class="box warn" id="os-warn" hidden><div class="box-title">Detached shock</div>
+          <p>The wedge turns the flow by more than θ<sub>max</sub>, so no straight shock can stay on the corner. A curved bow
+            shock stands in front of it, normal at the centreline, with a pocket of subsonic flow behind.</p></div>
+        <div class="box idea" id="os-strong" hidden><div class="box-title">Strong solution</div>
+          <p>It satisfies the same equations, but it needs a high back pressure behind the shock. On a free wedge or ramp
+            nature picks the weak solution.</p></div>
+      </div>
+    </section>
+
+    <!-- ===== guide ===== -->
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" aria-selected="true"  data-panel="p-overview">Overview</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-theory">Theory</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-results">Key results</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-try">Try this</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-ex">Exercises</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-refs">References</button>
+    </div>
+
+    <!-- Overview -->
+    <div class="tab-panel show prose" id="p-overview">
+      <p>In a subsonic flow, pressure signals travel upstream and the air starts turning well before it reaches a body. In a
+        supersonic flow they cannot: a small disturbance only spreads inside a cone, and its edge is a <strong>Mach wave</strong>
+        at the angle $\mu = \arcsin(1/M)$ to the flow.</p>
+      <p>When the wall turns <em>into</em> the flow by a finite angle $\theta$ (a wedge, a ramp, the inside of an inlet),
+        the Mach waves from the corner merge into a single <strong>oblique shock</strong> at an angle $\beta$ to the
+        upstream flow. Across it the flow turns by exactly $\theta$, so that it runs parallel to the new wall, and pressure,
+        density and temperature jump up. When the wall turns <em>away</em> from the flow, the waves spread out instead into
+        an expansion fan: that is the next lesson.</p>
+      <div class="keyparts">
+        <div class="keypart"><b>Only the normal part counts</b><p>An oblique shock is a normal shock for the velocity component $M_1\sin\beta$; the tangential component does not change.</p></div>
+        <div class="keypart"><b>θ–β–M</b><p>For a given $M_1$ and $\theta$ the shock angle $\beta$ is fixed by one relation.</p></div>
+        <div class="keypart"><b>Two solutions</b><p>Weak (usually seen, $M_2$ mostly supersonic) and strong ($M_2 &lt; 1$).</p></div>
+        <div class="keypart"><b>Maximum deflection</b><p>Past $\theta_{max}$ the shock detaches and becomes a curved bow shock.</p></div>
+      </div>
+      <div class="box idea"><div class="box-title">What the picture shows</div>
+        <p>A wall with a corner of angle $\theta$, seen from the side. The red line is the shock, at angle $\beta$ measured
+          from the upstream flow; the dashed line from the corner is the Mach wave $\mu$, the weakest possible disturbance.
+          The shock is always steeper than the Mach wave. The streamlines bend once, at the shock, and then run parallel to
+          the ramp; the particles bunch together behind the shock because the gas is compressed.</p></div>
+    </div>
+
+    <!-- Theory -->
+    <div class="tab-panel prose" id="p-theory">
+      <h2>1. Mach waves</h2>
+      <p>A small disturbance moves through the gas at the speed of sound $a$. If the source moves at $V &gt; a$, the
+        waves it sends out at earlier times are all left inside a cone whose half-angle $\mu$, the <strong>Mach angle</strong>, is</p>
+      $$\sin\mu = \frac{a}{V} = \frac{1}{M}$$
+      <p>where $M = V/a$ is the Mach number. A Mach wave is an infinitely weak shock: it turns the flow by an infinitesimal
+        angle with no loss.</p>
+
+      <h2>2. Oblique shock relations</h2>
+      <p>Take a straight shock at angle $\beta$ to the upstream velocity $V_1$, and split the velocity on each side into a
+        component normal to the shock ($u$) and one tangential to it ($w$):</p>
+      $$u_1 = V_1\sin\beta, \qquad w_1 = V_1\cos\beta, \qquad u_2 = V_2\sin(\beta - \theta), \qquad w_2 = V_2\cos(\beta - \theta)$$
+      <p>Here $\theta$ is the angle by which the flow is turned. Continuity, momentum and energy across a thin control volume around the shock give:</p>
+      <ul>
+        <li><b>Continuity:</b> $\rho_1 u_1 = \rho_2 u_2$.</li>
+        <li><b>Tangential momentum:</b> no pressure gradient acts along the shock, so $w_1 = w_2$.</li>
+        <li><b>Normal momentum:</b> $p_1 + \rho_1 u_1^2 = p_2 + \rho_2 u_2^2$.</li>
+        <li><b>Energy:</b> $h_1 + \tfrac{1}{2}u_1^2 = h_2 + \tfrac{1}{2}u_2^2$, because $w$ is the same on both sides.</li>
+      </ul>
+      <p>These are exactly the normal-shock equations of lesson 08, written for the normal components. So all the
+        normal-shock results apply with the <strong>normal Mach number</strong></p>
+      $$M_{n,1} = M_1\sin\beta$$
+      <p>in place of $M_1$:</p>
+      $$\frac{p_2}{p_1} = 1 + \frac{2\gamma}{\gamma + 1}\left(M_{n,1}^2 - 1\right), \qquad
+        \frac{\rho_2}{\rho_1} = \frac{(\gamma + 1)M_{n,1}^2}{2 + (\gamma - 1)M_{n,1}^2}, \qquad
+        \frac{T_2}{T_1} = \frac{p_2/p_1}{\rho_2/\rho_1}$$
+      $$M_{n,2}^2 = \frac{1 + \frac{\gamma - 1}{2}M_{n,1}^2}{\gamma M_{n,1}^2 - \frac{\gamma - 1}{2}}, \qquad M_2 = \frac{M_{n,2}}{\sin(\beta - \theta)}$$
+      <p>with $\gamma$ the ratio of specific heats, $p$ the static pressure, $\rho$ the density, $T$ the static temperature
+        and $M_{n,2}$ the normal Mach number behind the shock. The shock requires $M_{n,1} \ge 1$, so $\beta$ can never be smaller
+        than the Mach angle: $\mu \le \beta \le 90^\circ$. The total pressure ratio is the normal-shock one at $M_{n,1}$, and
+        the total temperature does not change.</p>
+
+      <h2>3. The θ–β–M relation</h2>
+      <p>The geometry of the velocity triangles gives $\tan\beta = u_1/w_1$ and $\tan(\beta - \theta) = u_2/w_2$. Since
+        $w_1 = w_2$ and, from continuity, $u_1/u_2 = \rho_2/\rho_1$,</p>
+      $$\frac{\tan(\beta - \theta)}{\tan\beta} = \frac{u_2}{u_1} = \frac{2 + (\gamma - 1)M_1^2\sin^2\beta}{(\gamma + 1)M_1^2\sin^2\beta}$$
+      <p>which rearranges into the <strong>θ–β–M relation</strong>:</p>
+      $$\tan\theta = 2\cot\beta\,\frac{M_1^2\sin^2\beta - 1}{M_1^2(\gamma + \cos 2\beta) + 2}$$
+      <p>It gives $\theta$ directly from $M_1$ and $\beta$. Going the other way (finding $\beta$ from $M_1$ and $\theta$)
+        needs a numerical solution or the diagram under the simulator.</p>
+
+      <h2>4. Weak and strong shocks, maximum deflection</h2>
+      <p>For each $M_1$ the curve $\theta(\beta)$ starts at zero for $\beta = \mu$ (a Mach wave), rises to a maximum
+        $\theta_{max}$ and falls back to zero for $\beta = 90^\circ$ (a normal shock). So for $\theta &lt; \theta_{max}$ there
+        are two shock angles:</p>
+      <ul>
+        <li><b>Weak solution</b> (smaller $\beta$): a smaller pressure jump, and $M_2$ supersonic except in a thin band just below $\theta_{max}$.</li>
+        <li><b>Strong solution</b> (larger $\beta$): a bigger jump, and $M_2 &lt; 1$ always.</li>
+      </ul>
+      <p>Which one appears depends on the pressure downstream. On a wedge or a ramp in open flow it is the weak one; the strong
+        one needs a high back pressure imposed behind the shock.</p>
+
+      <h2>5. Detached shocks</h2>
+      <p>If $\theta &gt; \theta_{max}$ (or, for a fixed wedge, if $M_1$ is too low), no straight shock attached to the corner
+        can turn the flow enough. The shock moves upstream and curves into a <strong>bow shock</strong>: normal to the flow on
+        the centreline, then weaker and more oblique further out, tending to a Mach wave far away. Behind its central part
+        the flow is subsonic, which is how it can go round the nose. A blunt body always has a detached shock.</p>
+
+      <h2>6. Compressing with several shocks</h2>
+      <p>The loss of total pressure grows very fast with $M_{n,1}$. Turning the flow in steps, through several weak oblique
+        shocks, slows it down with much less loss than a single normal shock at the same $M_1$. This is why supersonic inlets
+        use ramps or cones before the final normal shock.</p>
+    </div>
+
+    <!-- Key results -->
+    <div class="tab-panel prose" id="p-results">
+      <div class="box result"><div class="box-title">Normal component</div>
+        <p>$M_{n,1} = M_1\sin\beta$ goes into the normal-shock relations; then $M_2 = M_{n,2}/\sin(\beta - \theta)$.</p></div>
+      <div class="box result"><div class="box-title">θ–β–M</div>
+        <p>$\tan\theta = 2\cot\beta\,\dfrac{M_1^2\sin^2\beta - 1}{M_1^2(\gamma + \cos 2\beta) + 2}$, with $\mu \le \beta \le 90^\circ$.</p></div>
+      <div class="box result"><div class="box-title">Limits</div>
+        <p>$\theta \to 0$: weak shock tends to a Mach wave ($\beta \to \mu$), strong shock to a normal shock ($\beta \to 90^\circ$).
+          For air, $\theta_{max}$ grows with $M_1$ towards about $45.6^\circ$ as $M_1 \to \infty$.</p></div>
+      <div class="box warn"><div class="box-title">Assumptions</div>
+        <p>Calorically perfect gas, steady, two-dimensional, inviscid flow outside the thin shock, and a straight wall after the
+          corner. A cone (axisymmetric) gives a weaker shock than a wedge of the same angle and needs a different analysis.</p></div>
+    </div>
+
+    <!-- Try this -->
+    <div class="tab-panel prose" id="p-try">
+      <ol>
+        <li><b>From Mach wave to shock.</b> Set θ = 0 and then raise it slowly: at θ = 0 the shock lies on the Mach wave, and it
+          steepens as θ grows.</li>
+        <li><b>Same wedge, faster flow.</b> Keep θ = 15° and raise M<sub>1</sub> from 2 to 5: β falls and the shock leans
+          closer to the wedge, but p<sub>2</sub>/p<sub>1</sub> increases.</li>
+        <li><b>Detachment.</b> At M<sub>1</sub> = 2 raise θ past about 23°: the shock jumps ahead of the corner and becomes a bow
+          shock. Then raise M<sub>1</sub> until it attaches again.</li>
+        <li><b>Weak or strong.</b> Switch to <em>Strong</em> at M<sub>1</sub> = 3, θ = 20°: β is much steeper, M<sub>2</sub>
+          becomes subsonic and the total-pressure loss is far larger.</li>
+        <li><b>The sonic band.</b> At M<sub>1</sub> = 2, move θ just below θ<sub>max</sub>: even the weak solution gives
+          M<sub>2</sub> slightly below 1, the region between the dashed and dotted lines of the diagram.</li>
+      </ol>
+    </div>
+
+    <div class="tab-panel prose" id="p-ex">
+      <div class="exercises" data-set="oblique-shock"></div>
+    </div>
+
+    <div class="tab-panel" id="p-refs">
+      <ul class="refs">
+        <li>J. D. Anderson, <em>Fundamentals of Aerodynamics</em>, McGraw-Hill, Chapter 9: Mach waves, oblique shock relations, the θ–β–M relation, weak and strong solutions, detached shocks, and the pressure recovery of multiple oblique shocks in inlets.</li>
+        <li>Content based on the course Aerodynamics II (AE2130-III) followed at Delft University of Technology. Figures and interactive tools are original and computed from the equations above.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager"></nav>
+  </main>
+</div>
+
+<footer><div class="inner">
+  <p>Interactive Fluid Mechanics · a personal project by Álvaro San Román Benítez.</p>
+  <p>Not affiliated with or endorsed by any university.</p>
+</div></footer>
+
+<script src="../assets/js/common.js"></script>
+<script src="../assets/js/lessons.js"></script>
+<script src="../assets/js/exercises/engine.js"></script>
+<script src="../assets/js/exercises/oblique-shock.js"></script>
+<script src="../assets/js/oblique-shock.js"></script>
+</body>
+</html>
