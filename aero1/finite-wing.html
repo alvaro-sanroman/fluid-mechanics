@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Finite wings & lifting-line theory · Interactive Fluid Mechanics</title>
+<meta name="description" content="Interactive lesson: downwash, induced drag and Prandtl lifting-line theory. Change aspect ratio, taper and twist and compare the wing with the ideal elliptic loading.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="../assets/css/style.css">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+</head>
+<body data-lesson="6" data-root="../">
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="6" fill="none" stroke="currentColor" stroke-width="2"/>
+        <path d="M2 9 C 10 9 11 4 16 4 S 22 9 30 9 M2 23 C 10 23 11 28 16 28 S 22 23 30 23" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/></svg>
+      <span class="full">Interactive Fluid Mechanics</span>
+    </a>
+    <nav>
+      <a href="../index.html#aero1">Aerodynamics I</a>
+      <a href="../index.html#aero2">Aerodynamics II</a>
+      <a href="../index.html#viscous">Viscous Flows</a>
+      <a href="../index.html#internal">Internal Flows</a>
+      <a href="../index.html#design">Aircraft Design</a>
+      <a href="../about.html">About</a>
+    </nav>
+    <button class="menu-btn" type="button">☰ Lessons</button>
+    <button class="theme-btn" type="button">☾ Dark</button>
+  </div>
+</header>
+
+<div class="app">
+  <aside class="sidebar" id="sidebar"></aside>
+
+  <main class="lesson-main">
+    <div class="lesson-head">
+      <div>
+        <div class="meta">Aerodynamics I · Lesson 06</div>
+        <h1>Finite wings &amp; lifting-line theory</h1>
+        <p class="sub">A real wing ends. Air leaks round the tips from the high-pressure side to the low one, trailing vortices
+          stream behind, and they push the air down over the whole wing. That downwash costs lift and creates induced drag.
+          Change the aspect ratio, taper and twist, and see how close the wing gets to the ideal elliptic loading.</p>
+      </div>
+    </div>
+
+    <section class="stage-wrap" aria-label="Lifting-line explorer">
+      <div>
+        <div class="stage">
+          <canvas id="fw-flow" aria-label="Lift distribution along the span, the wing and its trailing vortices seen from above, and the downwash seen from behind"></canvas>
+          <div class="telemetry">
+            <div class="chip"><div class="lab">Lift <span style="text-transform:none">C<sub>L</sub></span></div><div class="val" id="fw-cl">—</div></div>
+            <div class="chip"><div class="lab">Induced drag <span style="text-transform:none">C<sub>D,i</sub></span></div><div class="val" id="fw-cdi">—</div></div>
+            <div class="chip"><div class="lab">Span efficiency <span style="text-transform:none">e</span></div><div class="val" id="fw-e">—</div></div>
+            <div class="chip"><div class="lab"><span style="text-transform:none">δ</span> (drag factor)</div><div class="val" id="fw-delta">—</div></div>
+            <div class="chip"><div class="lab">Lift slope <span style="text-transform:none">a</span></div><div class="val" id="fw-a">—</div></div>
+            <div class="chip"><div class="lab">Induced angle at root</div><div class="val" id="fw-ai">—</div></div>
+          </div>
+        </div>
+        <div class="subplot">
+          <canvas id="fw-plot" aria-label="Spanwise lift coefficient and induced angle"></canvas>
+          <div class="cap">Left: how the lift is shared along the span. A value above 1 near the tips means the tips work harder
+            than the rest and will stall first. Right: the induced angle, constant only for the elliptic loading.</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>Planform</h3>
+        <div class="btn-row">
+          <button class="btn" data-shape="rect">Rectangular</button>
+          <button class="btn on" data-shape="taper">Tapered</button>
+          <button class="btn" data-shape="ellipse">Elliptic</button>
+        </div>
+        <div class="control">
+          <label for="fw-ar"><span>Aspect ratio AR = b²/S</span> <output id="fw-ar-out">8.0</output></label>
+          <input id="fw-ar" type="range" min="3" max="20" step="0.5" value="8">
+        </div>
+        <div class="control">
+          <label for="fw-taper"><span>Taper ratio λ = c<sub>tip</sub>/c<sub>root</sub></span> <output id="fw-taper-out">0.40</output></label>
+          <input id="fw-taper" type="range" min="0.1" max="1" step="0.05" value="0.4">
+        </div>
+        <div class="control">
+          <label for="fw-twist"><span>Twist at the tip (washout &lt; 0)</span> <output id="fw-twist-out">0.0°</output></label>
+          <input id="fw-twist" type="range" min="-6" max="3" step="0.5" value="0">
+        </div>
+
+        <h3 style="margin-top:12px">Flow</h3>
+        <div class="control">
+          <label for="fw-alpha"><span>Angle of attack α (root)</span> <output id="fw-alpha-out">5.0°</output></label>
+          <input id="fw-alpha" type="range" min="-2" max="12" step="0.5" value="5">
+        </div>
+        <div class="hint">Moving the taper slider gives a straight-tapered wing; λ = 1 is the rectangular one. Sections: symmetric thin airfoils, a<sub>0</sub> = 2π per radian.</div>
+
+        <h3 style="margin-top:12px">View</h3>
+        <div class="btn-row"><button class="btn on" id="fw-anim">Animate vortices</button></div>
+        <div class="legend">
+          <span><i style="background:var(--accent)"></i>Lifting line and Γ(y)</span>
+          <span><i style="background:var(--accent-2)"></i>Trailing vortex sheet and tip vortices</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" aria-selected="true"  data-panel="p-overview">Overview</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-theory">Theory</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-results">Key results</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-try">Try this</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-ex">Exercises</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-refs">References</button>
+    </div>
+
+    <div class="tab-panel show prose" id="p-overview">
+      <p>The airfoils of lessons 02 to 05 were infinitely long. A real wing has tips. Below the wing the pressure is higher
+        than above, so at the tips the air flows round from the lower to the upper surface. Behind the wing this rolls up into
+        two <strong>tip vortices</strong>, and more generally into a sheet of trailing vortices along the whole span.</p>
+      <p>Those trailing vortices induce a downward velocity at the wing, the <strong>downwash</strong>. Each section sees the
+        flow tilted down by a small angle: it works at a lower effective angle of attack, and its lift is tilted backwards.
+        The backward component is the <strong>induced drag</strong>, the price of making lift with a finite wing.</p>
+      <div class="keyparts">
+        <div class="keypart"><b>Downwash</b><p>The wing sees $\alpha_{eff} = \alpha - \alpha_i$, so a finite wing makes less lift than its airfoil.</p></div>
+        <div class="keypart"><b>Induced drag</b><p>$C_{D,i} = C_L^2/(\pi e AR)$: it grows with the square of the lift.</p></div>
+        <div class="keypart"><b>Aspect ratio</b><p>Long, slender wings have less downwash and less induced drag.</p></div>
+        <div class="keypart"><b>Elliptic loading</b><p>The best possible: constant downwash, $e = 1$, the lowest induced drag for a given lift and span.</p></div>
+      </div>
+      <div class="box idea"><div class="box-title">What the picture shows</div>
+        <p>The wing seen from above, with the flow coming from the top. Above it, the spanwise circulation $\Gamma(y)$ from
+          lifting-line theory. Behind it, the trailing vortex lines: they leave the trailing edge wherever $\Gamma$ changes
+          along the span, strongest near the tips.</p></div>
+    </div>
+
+    <div class="tab-panel prose" id="p-theory">
+      <h2>1. Downwash and induced drag</h2>
+      <p>The trailing vortices induce a downwash $w$ at the wing. The local flow is tilted down by the induced angle</p>
+      $$\alpha_i = \frac{w}{V_\infty}, \qquad \alpha_{eff} = \alpha - \alpha_i$$
+      <div class="symbols">
+        <p>$w$: downwash velocity (positive downwards); $\alpha_i$: induced angle of attack; $\alpha_{eff}$: effective angle of attack seen by the section</p>
+      </div>
+      <p>The local lift is perpendicular to the local flow, so it is tilted back by $\alpha_i$. Its component along the free
+        stream is the induced drag, $D_i = L \sin\alpha_i \approx L\alpha_i$.</p>
+
+      <h2>2. Vortex filaments and the Biot–Savart law</h2>
+      <p>A vortex filament of strength $\Gamma$ induces at a point $P$ the velocity</p>
+      $$d\mathbf{V} = \frac{\Gamma}{4\pi}\frac{d\mathbf{l} \times \mathbf{r}}{|\mathbf{r}|^3}$$
+      <div class="symbols"><p>$d\mathbf{l}$: element of the filament; $\mathbf{r}$: vector from the element to $P$</p></div>
+      <p>For a semi-infinite straight filament, at a distance $h$ from its end and perpendicular to it, this gives $V = \Gamma/(4\pi h)$.
+        By Helmholtz's theorems a vortex filament cannot end in the fluid, so the bound vortex of the wing continues as two
+        trailing vortices: the <strong>horseshoe vortex</strong>.</p>
+
+      <h2>3. Prandtl's lifting line</h2>
+      <p>One horseshoe vortex gives an infinite downwash at the tips. Prandtl superposed infinitely many of them along a
+        <strong>lifting line</strong> at the quarter chord, so the bound circulation $\Gamma(y)$ varies along the span and a
+        trailing vortex of strength $(d\Gamma/dy)\,dy$ leaves every element. The downwash at $y_0$ (positive downwards) is</p>
+      $$w(y_0) = \frac{1}{4\pi}\int_{-b/2}^{b/2}\frac{(d\Gamma/dy)\, dy}{y_0 - y}$$
+      <p>Each section behaves like an airfoil at its effective angle, $L' = \rho_\infty V_\infty \Gamma = \tfrac12\rho_\infty V_\infty^2 c\, a_0(\alpha_{eff} - \alpha_{L=0})$, which gives Prandtl's <strong>fundamental equation</strong>:</p>
+      $$\alpha(y_0) = \frac{\Gamma(y_0)}{\pi V_\infty c(y_0)} + \alpha_{L=0}(y_0) + \frac{1}{4\pi V_\infty}\int_{-b/2}^{b/2}\frac{(d\Gamma/dy)\, dy}{y_0 - y}$$
+      <div class="symbols">
+        <p>$b$: wing span; $y$: spanwise coordinate; $c(y)$: local chord; $\Gamma(y)$: local circulation</p>
+        <p>$a_0$: section lift slope ($2\pi$ for a thin airfoil, the value used above); $\alpha_{L=0}$: section zero-lift angle</p>
+      </div>
+
+      <h2>4. The elliptic lift distribution</h2>
+      <p>If $\Gamma(y) = \Gamma_0\sqrt{1 - (2y/b)^2}$, the downwash is constant along the span:</p>
+      $$w = \frac{\Gamma_0}{2b}, \qquad \alpha_i = \frac{C_L}{\pi AR}, \qquad C_{D,i} = \frac{C_L^2}{\pi AR}, \qquad AR = \frac{b^2}{S}$$
+      <div class="symbols"><p>$\Gamma_0$: circulation at the root; $AR$: aspect ratio; $S$: wing area; $C_L$, $C_{D,i}$: wing lift and induced drag coefficients</p></div>
+      <p>An untwisted wing with an elliptic planform has exactly this loading.</p>
+
+      <h2>5. General lift distribution</h2>
+      <p>With $y = -\tfrac{b}{2}\cos\theta$, the circulation is written as a Fourier series,
+        $\Gamma(\theta) = 2bV_\infty\sum A_n \sin n\theta$. The fundamental equation, applied at $N$ points along the span,
+        becomes a linear system for the $A_n$ (the <em>monoplane equation</em>):</p>
+      $$\alpha(\theta) - \alpha_{L=0}(\theta) = \sum_{n} A_n \sin n\theta\left(\frac{4b}{a_0 c(\theta)} + \frac{n}{\sin\theta}\right)$$
+      <p>From the coefficients:</p>
+      $$C_L = \pi AR\, A_1, \qquad C_{D,i} = \frac{C_L^2}{\pi AR}(1 + \delta) = \frac{C_L^2}{\pi e AR}, \qquad \delta = \sum_{n\ge 2} n\left(\frac{A_n}{A_1}\right)^2, \qquad e = \frac{1}{1+\delta}$$
+      <div class="symbols"><p>$A_n$: Fourier coefficients (only odd $n$ for a symmetric wing); $\delta \ge 0$: induced drag factor; $e \le 1$: span efficiency factor</p></div>
+      <p>The explorer solves this system with 25 odd terms every time you move a slider.</p>
+
+      <h2>6. Lift slope of a finite wing</h2>
+      <p>The downwash lowers the lift slope:</p>
+      $$a = \frac{a_0}{1 + \dfrac{a_0}{\pi AR}(1 + \tau)}$$
+      <div class="symbols"><p>$a$: lift slope of the wing; $\tau$: a small factor depending on the planform, zero for the elliptic wing</p></div>
+      <p>A taper ratio around 0.3–0.4 brings a straight wing very close to elliptic loading, which is why it is so common.</p>
+    </div>
+
+    <div class="tab-panel prose" id="p-results">
+      <div class="box result"><div class="box-title">Induced drag</div>
+        <p>$C_{D,i} = \dfrac{C_L^2}{\pi e AR}$: proportional to $C_L^2$, inversely proportional to the aspect ratio.</p></div>
+      <div class="box result"><div class="box-title">Elliptic loading</div>
+        <p>Constant downwash, $\alpha_i = C_L/(\pi AR)$, $e = 1$: minimum induced drag for a given lift and span.</p></div>
+      <div class="box result"><div class="box-title">Lift slope</div>
+        <p>$a = a_0/[1 + a_0(1+\tau)/(\pi AR)]$, always below the airfoil value $a_0$.</p></div>
+      <div class="box warn"><div class="box-title">Limits</div>
+        <p>Lifting-line theory works for straight wings of moderate to high aspect ratio. For low aspect ratios or swept wings
+          a lifting surface or vortex-lattice method is needed.</p></div>
+    </div>
+
+    <div class="tab-panel prose" id="p-try">
+      <ol>
+        <li><b>The ideal wing.</b> Choose <em>Elliptic</em>: δ = 0, e = 1, and the induced angle is the same all along the span.</li>
+        <li><b>Rectangular wing.</b> Choose <em>Rectangular</em> with AR = 8: e drops a few percent, and c<sub>l</sub>(y)/C<sub>L</sub> sinks towards the tips.</li>
+        <li><b>The best taper.</b> Choose <em>Tapered</em> and sweep λ from 1 down to 0.1: δ reaches a minimum near λ ≈ 0.3–0.4. Below that, the tips are loaded more than the root and would stall first.</li>
+        <li><b>Aspect ratio.</b> Double AR from 6 to 12 at fixed α: C<sub>L</sub> rises (higher lift slope) and C<sub>D,i</sub> at the same C<sub>L</sub> roughly halves.</li>
+        <li><b>Washout.</b> With λ = 0.2, add −4° of tip twist: the tip loading drops, a common way to keep the ailerons working near the stall.</li>
+      </ol>
+    </div>
+
+    <div class="tab-panel prose" id="p-ex">
+      <div class="exercises" data-set="finite-wing"></div>
+    </div>
+
+    <div class="tab-panel" id="p-refs">
+      <ul class="refs">
+        <li>J. D. Anderson, <em>Fundamentals of Aerodynamics</em>, McGraw-Hill, Chapter 5: downwash and induced drag, the Biot–Savart law and Helmholtz's theorems, Prandtl's lifting-line theory, the elliptic and general lift distributions.</li>
+        <li>Content based on the course Aerodynamics I (AE2130-I) followed at Delft University of Technology. Figures and interactive tools are original and computed from the equations above.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager"></nav>
+  </main>
+</div>
+
+<footer><div class="inner">
+  <p>Interactive Fluid Mechanics · a personal project by Álvaro San Román Benítez.</p>
+  <p>Not affiliated with or endorsed by any university.</p>
+</div></footer>
+
+<script src="../assets/js/common.js"></script>
+<script src="../assets/js/lessons.js"></script>
+<script src="../assets/js/exercises/engine.js"></script>
+<script src="../assets/js/exercises/finite-wing.js"></script>
+<script src="../assets/js/finite-wing.js"></script>
+</body>
+</html>

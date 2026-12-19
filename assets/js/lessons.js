@@ -15,7 +15,7 @@ const COURSES = [
       { n: 3,  title: 'Airfoils & the Kutta condition', desc: 'Why a sharp trailing edge fixes the circulation.', art: 'airfoil', href: 'aero1/kutta-condition.html' },
       { n: 4,  title: 'Thin airfoil theory', desc: 'Lift slope 2π and the role of camber.', art: 'camber', href: 'aero1/thin-airfoil.html' },
       { n: 5,  title: 'Vortex panel method', desc: 'Solve any airfoil numerically with vortex panels.', art: 'panels', href: 'aero1/panel-method.html' },
-      { n: 6,  title: 'Finite wings & lifting line', desc: 'Tip vortices, downwash and induced drag.', art: 'wing' },
+      { n: 6,  title: 'Finite wings & lifting line', desc: 'Tip vortices, downwash and induced drag.', art: 'wing', href: 'aero1/finite-wing.html' },
     ] },
   { id: 'aero2', title: 'Aerodynamics II', code: 'AE2130-III', short: 'Aero II',
     blurb: 'Compressible flow: shock waves, expansions and nozzles.',
