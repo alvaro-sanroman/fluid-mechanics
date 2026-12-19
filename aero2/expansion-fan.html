@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prandtl–Meyer expansion · Interactive Fluid Mechanics</title>
+<meta name="description" content="Interactive lesson: supersonic flow round a convex corner, the Prandtl–Meyer function, expansion fans, and shock-expansion theory for a flat plate at an angle of attack.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="../assets/css/style.css">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+</head>
+<body data-lesson="10" data-root="../">
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="6" fill="none" stroke="currentColor" stroke-width="2"/>
+        <path d="M2 9 C 10 9 11 4 16 4 S 22 9 30 9 M2 23 C 10 23 11 28 16 28 S 22 23 30 23" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/></svg>
+      <span class="full">Interactive Fluid Mechanics</span>
+    </a>
+    <nav>
+      <a href="../index.html#aero1">Aerodynamics I</a>
+      <a href="../index.html#aero2">Aerodynamics II</a>
+      <a href="../index.html#viscous">Viscous Flows</a>
+      <a href="../index.html#internal">Internal Flows</a>
+      <a href="../index.html#design">Aircraft Design</a>
+      <a href="../about.html">About</a>
+    </nav>
+    <button class="menu-btn" type="button">☰ Lessons</button>
+    <button class="theme-btn" type="button">☾ Dark</button>
+  </div>
+</header>
+
+<div class="app">
+  <aside class="sidebar" id="sidebar"></aside>
+
+  <main class="lesson-main">
+    <div class="lesson-head">
+      <div>
+        <div class="meta">Aerodynamics II · Lesson 10</div>
+        <h1>Prandtl–Meyer expansion</h1>
+        <p class="sub">Turn a supersonic flow <em>away</em> from itself and there is no shock: it fans out through infinitely many
+          Mach waves, speeds up and loses pressure, smoothly and without losses. Turn it round a corner, then put a flat plate at
+          an angle of attack and combine expansions with the oblique shocks of the last lesson to get its exact lift and wave drag.</p>
+      </div>
+    </div>
+
+    <!-- ===== interactive stage ===== -->
+    <section class="stage-wrap" aria-label="Prandtl-Meyer expansion explorer">
+      <div>
+        <div class="stage">
+          <canvas id="pe-flow" aria-label="Supersonic flow expanding around a corner, or a flat plate with shocks and expansion fans"></canvas>
+          <div class="telemetry">
+            <div class="chip"><div class="lab" id="pe-l0"></div><div class="val" id="pe-v0">—</div></div>
+            <div class="chip"><div class="lab" id="pe-l1"></div><div class="val" id="pe-v1">—</div></div>
+            <div class="chip"><div class="lab" id="pe-l2"></div><div class="val" id="pe-v2">—</div></div>
+            <div class="chip"><div class="lab" id="pe-l3"></div><div class="val" id="pe-v3">—</div></div>
+            <div class="chip"><div class="lab" id="pe-l4"></div><div class="val" id="pe-v4">—</div></div>
+            <div class="chip"><div class="lab" id="pe-l5"></div><div class="val" id="pe-v5">—</div></div>
+            <div class="chip"><div class="lab" id="pe-l6"></div><div class="val" id="pe-v6">—</div></div>
+          </div>
+        </div>
+        <div class="subplot">
+          <canvas id="pe-plot" aria-label="Prandtl-Meyer function, or lift coefficient of the plate"></canvas>
+          <div class="cap" id="pe-cap"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>Case</h3>
+        <div class="btn-row">
+          <button class="btn on" data-mode="corner">Expansion corner</button>
+          <button class="btn" data-mode="plate">Flat plate at α</button>
+        </div>
+        <h3 style="margin-top:12px">Upstream flow</h3>
+        <div class="control">
+          <label for="pe-m"><span>Upstream Mach number M<sub>1</sub></span> <output id="pe-m-out">2.00</output></label>
+          <input id="pe-m" type="range" min="1.1" max="5" step="0.01" value="2">
+        </div>
+        <div class="control" id="pe-th-box">
+          <label for="pe-th"><span>Corner angle θ</span> <output id="pe-th-out">20.0°</output></label>
+          <input id="pe-th" type="range" min="0" max="45" step="0.5" value="20">
+        </div>
+        <div class="control" id="pe-a-box" hidden>
+          <label for="pe-a"><span>Angle of attack α</span> <output id="pe-a-out">8.0°</output></label>
+          <input id="pe-a" type="range" min="0" max="25" step="0.5" value="8">
+        </div>
+        <h3 style="margin-top:12px">Gas, ratio of specific heats <span style="text-transform:none">γ</span></h3>
+        <div class="btn-row">
+          <button class="btn on" data-gamma="1.4">Air, γ = 1.4</button>
+          <button class="btn" data-gamma="1.667">Monatomic, γ = 5/3</button>
+        </div>
+        <div class="btn-row" style="margin-top:12px"><button class="btn on" id="pe-particles">Particles</button></div>
+        <div class="legend" id="pe-legend-c">
+          <span><i style="background:var(--accent)"></i>Mach lines of the fan (first and last bold)</span>
+          <span><i style="background:var(--accent)"></i>Blue tint: pressure below p<sub>1</sub></span>
+          <span><i class="dot" style="background:var(--accent)"></i>Particles (further apart = faster, less dense)</span>
+        </div>
+        <div class="legend" id="pe-legend-p" hidden>
+          <span><i style="background:var(--danger)"></i>Oblique shock</span>
+          <span><i style="background:var(--accent)"></i>Expansion fan, blue: pressure below p<sub>∞</sub></span>
+          <span><i style="background:var(--accent-2)"></i>Orange: pressure above p<sub>∞</sub></span>
+          <span><i style="background:var(--ink-soft)"></i>Arrows: suction on top (blue), push underneath (orange)</span>
+        </div>
+        <div class="box warn" id="pe-lim" hidden><div class="box-title">Expansion to vacuum</div>
+          <p>The corner turns more than ν<sub>max</sub> − ν(M<sub>1</sub>). The flow can only turn that far, reaching
+            p = 0 and M → ∞; beyond it a region of vacuum would open against the wall.</p></div>
+      </div>
+    </section>
+
+    <!-- ===== guide ===== -->
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" aria-selected="true"  data-panel="p-overview">Overview</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-theory">Theory</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-results">Key results</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-try">Try this</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-ex">Exercises</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-refs">References</button>
+    </div>
+
+    <!-- Overview -->
+    <div class="tab-panel show prose" id="p-overview">
+      <p>In lesson 09 the wall turned <em>into</em> the supersonic flow and the Mach waves from the corner piled up into a
+        shock. When the wall turns <em>away</em> by an angle $\theta$, the opposite happens: each Mach wave lowers the Mach
+        angle of the flow behind it, so the waves spread apart into a fan centred on the corner. This is a
+        <strong>Prandtl–Meyer expansion</strong>.</p>
+      <p>Through the fan the flow accelerates, and its pressure, temperature and density fall. Since it is made of infinitely
+        weak waves, the process is <strong>isentropic</strong>: total pressure and total temperature stay the same. Everything
+        follows from one function, $\nu(M)$: the flow turns by $\theta$ when $\nu$ rises by $\theta$.</p>
+      <div class="keyparts">
+        <div class="keypart"><b>A fan, not a jump</b><p>From the Mach line at $\mu_1$ to the one at $\mu_2 - \theta$, the flow changes smoothly.</p></div>
+        <div class="keypart"><b>Isentropic</b><p>$p_0$ and $T_0$ are constant, so all ratios come from the isentropic relations.</p></div>
+        <div class="keypart"><b>ν(M)</b><p>$\nu(M_2) = \nu(M_1) + \theta$ gives the new Mach number.</p></div>
+        <div class="keypart"><b>Shock-expansion</b><p>Shocks where the flow turns in, fans where it turns out: exact lift and wave drag of sharp supersonic airfoils.</p></div>
+      </div>
+      <div class="box idea"><div class="box-title">The two cases</div>
+        <p><b>Expansion corner:</b> the wall bends down by $\theta$. The blue fan lies between its first Mach line (at $\mu_1$
+          to the upstream flow) and the last (at $\mu_2$ to the new flow). The streamlines curve through it, and the particles
+          spread apart as they speed up.</p>
+        <p><b>Flat plate at α:</b> at the leading edge the upper flow expands and the lower flow is compressed by a shock, so the
+          pressure is lower on top than below. At the trailing edge the opposite waves bring both streams back to the same pressure.</p></div>
+    </div>
+
+    <!-- Theory -->
+    <div class="tab-panel prose" id="p-theory">
+      <h2>1. Expansion waves</h2>
+      <p>A supersonic flow at Mach number $M$ (flow speed $V$ divided by the speed of sound $a$) can only be disturbed downstream of
+        a Mach wave at the angle $\mu = \arcsin(1/M)$. A wall that turns away from the flow by a small angle $d\theta$ sends out one
+        Mach wave, across which the flow turns by $d\theta$ and speeds up slightly. Because the Mach number rises, each new wave is
+        at a smaller angle than the one before, so the waves diverge: a finite turn $\theta$ at a sharp corner becomes a
+        <strong>centred expansion fan</strong>.</p>
+
+      <h2>2. The Prandtl–Meyer function</h2>
+      <p>Across one Mach wave the velocity component along the wave is unchanged. For a small turn $d\theta$ the geometry of the
+        velocity triangle then gives</p>
+      $$d\theta = \sqrt{M^2 - 1}\,\frac{dV}{V}$$
+      <p>For a calorically perfect gas, with $V = Ma$ and the energy equation $a_0^2/a^2 = 1 + \frac{\gamma - 1}{2}M^2$ ($a_0$ is the
+        total speed of sound and $\gamma$ the ratio of specific heats),</p>
+      $$\frac{dV}{V} = \frac{1}{1 + \frac{\gamma - 1}{2}M^2}\,\frac{dM}{M}$$
+      <p>Integrating from $M = 1$ defines the <strong>Prandtl–Meyer function</strong> $\nu(M)$:</p>
+      $$\nu(M) = \int_1^M \frac{\sqrt{M^2 - 1}}{1 + \frac{\gamma - 1}{2}M^2}\,\frac{dM}{M}
+        = \sqrt{\frac{\gamma + 1}{\gamma - 1}}\,\arctan\sqrt{\frac{\gamma - 1}{\gamma + 1}\left(M^2 - 1\right)} - \arctan\sqrt{M^2 - 1}$$
+      <p>$\nu$ is the angle through which a sonic flow ($M = 1$) would have to turn to reach $M$.</p>
+
+      <h2>3. Using it for a corner</h2>
+      <p>For a wall that turns away by $\theta$, from a uniform flow at $M_1$ to a uniform flow at $M_2$:</p>
+      $$\nu(M_2) = \nu(M_1) + \theta$$
+      <p>Find $\nu(M_1)$, add $\theta$, and invert $\nu$ (with a table, the plot or numerically) to get $M_2$. Since the expansion is
+        isentropic, $p_0$ and $T_0$ are the same on both sides:</p>
+      $$\frac{p_2}{p_1} = \left(\frac{1 + \frac{\gamma - 1}{2}M_1^2}{1 + \frac{\gamma - 1}{2}M_2^2}\right)^{\frac{\gamma}{\gamma - 1}}, \qquad
+        \frac{T_2}{T_1} = \frac{1 + \frac{\gamma - 1}{2}M_1^2}{1 + \frac{\gamma - 1}{2}M_2^2}, \qquad
+        \frac{\rho_2}{\rho_1} = \left(\frac{T_2}{T_1}\right)^{\frac{1}{\gamma - 1}}$$
+      <p>with $p$ the static pressure, $T$ the static temperature and $\rho$ the density. The fan starts at the Mach line at
+        $\mu_1$ to the upstream flow and ends at the Mach line at $\mu_2$ to the turned flow, that is at $\mu_2 - \theta$ to the
+        original direction.</p>
+
+      <h2>4. Maximum turning angle</h2>
+      <p>As $M \to \infty$, $\nu$ tends to a finite limit:</p>
+      $$\nu_{max} = \frac{\pi}{2}\left(\sqrt{\frac{\gamma + 1}{\gamma - 1}} - 1\right) = 130.45^\circ \ \text{ for } \gamma = 1.4$$
+      <p>So a flow at $M_1$ can turn at most $\nu_{max} - \nu(M_1)$; at that point the pressure and temperature have fallen to zero.
+        In practice the continuum model fails well before this.</p>
+
+      <h2>5. Shock-expansion theory</h2>
+      <p>A body made of straight segments (a flat plate, a diamond or a double-wedge airfoil) turns the flow only at its corners.
+        Where the surface turns <em>into</em> the flow there is an oblique shock (lesson 09); where it turns <em>away</em>, a
+        Prandtl–Meyer fan. Following the flow from corner to corner gives the exact pressure on every face, as long as the shocks
+        stay attached. For a flat plate of chord $c$ at an angle of attack $\alpha$ in a free stream at $M_\infty$ and $p_\infty$:</p>
+      <ul>
+        <li><b>Upper surface:</b> expansion by $\alpha$, so $\nu(M_u) = \nu(M_\infty) + \alpha$ and $p_u &lt; p_\infty$.</li>
+        <li><b>Lower surface:</b> oblique shock that turns the flow by $\alpha$, so $p_l &gt; p_\infty$.</li>
+      </ul>
+      <p>The pressure difference acts normal to the plate, giving the normal-force, lift and drag coefficients</p>
+      $$c_n = \frac{p_l - p_u}{q_\infty}, \qquad c_l = c_n\cos\alpha, \qquad c_d = c_n\sin\alpha, \qquad q_\infty = \frac{\gamma}{2}p_\infty M_\infty^2$$
+      <p>with $q_\infty$ the free-stream dynamic pressure. The drag is not zero even though the flow is inviscid: it is
+        <strong>wave drag</strong>, the momentum carried away by the shocks. At the trailing edge a shock (upper side) and a fan
+        (lower side) turn both streams back so that their pressures match across a slip line; they do not change the pressures on
+        the plate.</p>
+      <p>For small angles, the linear (Ackeret) theory gives a quick approximation:</p>
+      $$c_l \approx \frac{4\alpha}{\sqrt{M_\infty^2 - 1}}, \qquad c_d \approx \frac{4\alpha^2}{\sqrt{M_\infty^2 - 1}}$$
+      <p>with $\alpha$ in radians. Shock-expansion theory shows where it starts to go wrong.</p>
+    </div>
+
+    <!-- Key results -->
+    <div class="tab-panel prose" id="p-results">
+      <div class="box result"><div class="box-title">Prandtl–Meyer function</div>
+        <p>$\nu(M) = \sqrt{\frac{\gamma + 1}{\gamma - 1}}\arctan\sqrt{\frac{\gamma - 1}{\gamma + 1}(M^2 - 1)} - \arctan\sqrt{M^2 - 1}$, and $\nu(M_2) = \nu(M_1) + \theta$.</p></div>
+      <div class="box result"><div class="box-title">Isentropic</div>
+        <p>$p_0$, $T_0$ and $\rho_0$ do not change through the fan; use the isentropic ratios between $M_1$ and $M_2$.</p></div>
+      <div class="box result"><div class="box-title">Fan geometry</div>
+        <p>From the Mach line at $\mu_1$ (to the upstream flow) to the one at $\mu_2 - \theta$; maximum turn $\nu_{max} - \nu(M_1)$, with $\nu_{max} = 130.45^\circ$ for air.</p></div>
+      <div class="box result"><div class="box-title">Flat plate</div>
+        <p>$c_l = \frac{p_l - p_u}{q_\infty}\cos\alpha$, $c_d = \frac{p_l - p_u}{q_\infty}\sin\alpha$; linear theory $c_l = 4\alpha/\sqrt{M_\infty^2 - 1}$.</p></div>
+      <div class="box warn"><div class="box-title">Assumptions</div>
+        <p>Calorically perfect gas, steady, two-dimensional, inviscid flow, sharp corners, attached shocks. Real boundary layers
+          do not turn sharply at a corner and may separate behind shocks.</p></div>
+    </div>
+
+    <!-- Try this -->
+    <div class="tab-panel prose" id="p-try">
+      <ol>
+        <li><b>Follow ν.</b> At M<sub>1</sub> = 2, θ = 20°: the plot shows ν rising from 26.4° to 46.4°, and M<sub>2</sub> = 2.83.</li>
+        <li><b>The fan widens.</b> Raise θ and watch the last Mach line rotate down while the first one stays put: the fan
+          spreads, and the streamlines curve over a longer distance.</li>
+        <li><b>Slow flows turn more.</b> Compare the maximum turning at M<sub>1</sub> = 1.1 and at M<sub>1</sub> = 4.</li>
+        <li><b>Linear theory.</b> In <em>Flat plate</em> mode at M<sub>∞</sub> = 2, raise α: the exact c<sub>l</sub> leaves the
+          dashed line above about 10°. Then lower M<sub>∞</sub> towards 1.3 and see the shock detach at small α.</li>
+        <li><b>Drag without viscosity.</b> Note that c<sub>d</sub>/c<sub>l</sub> = tan α: on a flat plate all the wave drag comes
+          from tilting the normal force.</li>
+      </ol>
+    </div>
+
+    <div class="tab-panel prose" id="p-ex">
+      <div class="exercises" data-set="expansion-fan"></div>
+    </div>
+
+    <div class="tab-panel" id="p-refs">
+      <ul class="refs">
+        <li>J. D. Anderson, <em>Fundamentals of Aerodynamics</em>, McGraw-Hill, Chapter 9: Prandtl–Meyer expansion waves, the Prandtl–Meyer function, and shock-expansion theory applied to flat plates and diamond airfoils.</li>
+        <li>J. D. Anderson, <em>Fundamentals of Aerodynamics</em>, McGraw-Hill, Chapter 12: linearised supersonic flow and the lift and wave drag of thin airfoils.</li>
+        <li>Content based on the course Aerodynamics II (AE2130-III) followed at Delft University of Technology. Figures and interactive tools are original and computed from the equations above.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager"></nav>
+  </main>
+</div>
+
+<footer><div class="inner">
+  <p>Interactive Fluid Mechanics · a personal project by Álvaro San Román Benítez.</p>
+  <p>Not affiliated with or endorsed by any university.</p>
+</div></footer>
+
+<script src="../assets/js/common.js"></script>
+<script src="../assets/js/lessons.js"></script>
+<script src="../assets/js/exercises/engine.js"></script>
+<script src="../assets/js/exercises/expansion-fan.js"></script>
+<script src="../assets/js/expansion-fan.js"></script>
+</body>
+</html>
