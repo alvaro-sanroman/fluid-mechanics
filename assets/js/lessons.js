@@ -25,7 +25,7 @@ const COURSES = [
       { n: 9,  title: 'Oblique shocks & θ–β–M', desc: 'Wedges, shock angles and detached shocks.', art: 'oblique', href: 'aero2/oblique-shock.html' },
       { n: 10, title: 'Prandtl–Meyer expansion', desc: 'Turning a supersonic flow around a corner.', art: 'fan', href: 'aero2/expansion-fan.html' },
       { n: 11, title: 'Quasi-1D nozzle flow', desc: 'Choking, the throat and a shock in the nozzle.', art: 'nozzle', href: 'aero2/nozzle.html' },
-      { n: 12, title: 'Prandtl–Glauert & critical Mach', desc: 'Compressibility corrections for subsonic airfoils.', art: 'cp' },
+      { n: 12, title: 'Prandtl–Glauert & critical Mach', desc: 'Compressibility corrections for subsonic airfoils.', art: 'cp', href: 'aero2/prandtl-glauert.html' },
     ] },
   { id: 'viscous', title: 'Viscous Flows', code: 'AE4120', short: 'Viscous',
     blurb: 'Boundary layers, separation and turbulence.',

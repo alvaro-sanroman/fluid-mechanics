@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prandtl–Glauert & critical Mach · Interactive Fluid Mechanics</title>
+<meta name="description" content="Interactive lesson: compressibility corrections (Prandtl–Glauert, Kármán–Tsien, Laitone) applied to a NACA airfoil, the sonic pressure coefficient and the critical Mach number.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="../assets/css/style.css">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+</head>
+<body data-lesson="12" data-root="../">
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="6" fill="none" stroke="currentColor" stroke-width="2"/>
+        <path d="M2 9 C 10 9 11 4 16 4 S 22 9 30 9 M2 23 C 10 23 11 28 16 28 S 22 23 30 23" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/></svg>
+      <span class="full">Interactive Fluid Mechanics</span>
+    </a>
+    <nav>
+      <a href="../index.html#aero1">Aerodynamics I</a>
+      <a href="../index.html#aero2">Aerodynamics II</a>
+      <a href="../index.html#viscous">Viscous Flows</a>
+      <a href="../index.html#internal">Internal Flows</a>
+      <a href="../index.html#design">Aircraft Design</a>
+      <a href="../about.html">About</a>
+    </nav>
+    <button class="menu-btn" type="button">☰ Lessons</button>
+    <button class="theme-btn" type="button">☾ Dark</button>
+  </div>
+</header>
+
+<div class="app">
+  <aside class="sidebar" id="sidebar"></aside>
+
+  <main class="lesson-main">
+    <div class="lesson-head">
+      <div>
+        <div class="meta">Aerodynamics II · Lesson 12</div>
+        <h1>Prandtl–Glauert &amp; critical Mach</h1>
+        <p class="sub">Take the incompressible pressure distribution of an airfoil and stretch it for compressibility. As the flight
+          Mach number rises the suction peak grows, the air over the upper surface accelerates, and at the critical Mach number it
+          first touches the speed of sound. Beyond that a supersonic pocket forms, ended by a shock.</p>
+      </div>
+    </div>
+
+    <!-- ===== interactive stage ===== -->
+    <section class="stage-wrap" aria-label="Compressibility correction explorer">
+      <div>
+        <div class="stage">
+          <canvas id="pg-flow" aria-label="Airfoil coloured by local Mach number, with the supersonic pocket"></canvas>
+          <div class="telemetry">
+            <div class="chip"><div class="lab">Airfoil</div><div class="val" id="pg-name">—</div></div>
+            <div class="chip"><div class="lab">Lift at M = 0 <span style="text-transform:none">c<sub>l,0</sub></span></div><div class="val" id="pg-cl0">—</div></div>
+            <div class="chip"><div class="lab">Lift at M∞ <span style="text-transform:none">c<sub>l</sub></span></div><div class="val" id="pg-cl">—</div></div>
+            <div class="chip"><div class="lab">Peak suction <span style="text-transform:none">C<sub>p,min,0</sub></span></div><div class="val" id="pg-cp0">—</div></div>
+            <div class="chip"><div class="lab">Peak at M∞ <span style="text-transform:none">C<sub>p,min</sub></span></div><div class="val" id="pg-cpmin">—</div></div>
+            <div class="chip"><div class="lab">Sonic <span style="text-transform:none">C<sub>p</sub>*</span></div><div class="val" id="pg-cps">—</div></div>
+            <div class="chip"><div class="lab">Critical Mach <span style="text-transform:none">M<sub>crit</sub></span></div><div class="val" id="pg-mc">—</div></div>
+            <div class="chip"><div class="lab"><span style="text-transform:none">β = √(1 − M∞²)</span></div><div class="val" id="pg-beta">—</div></div>
+          </div>
+        </div>
+        <div class="subplot">
+          <canvas id="pg-cp" aria-label="Pressure coefficient along the chord"></canvas>
+          <div class="cap">Pressure coefficient along the chord, negative upwards. Dashed grey: incompressible (M = 0) from the
+            panel method; solid: corrected to the current M∞. Where the upper curve rises above the red line C<sub>p</sub>*,
+            the flow there is supersonic.</div>
+        </div>
+        <div class="subplot">
+          <canvas id="pg-mcrit" aria-label="Minimum pressure coefficient and critical pressure coefficient against Mach number"></canvas>
+          <div class="cap">How the peak suction C<sub>p,min</sub> grows with M∞ for each correction, and the sonic value
+            C<sub>p</sub>* (red), which falls. Where they cross is the critical Mach number. The grey vertical line is the current M∞.</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>Airfoil</h3>
+        <div class="btn-row">
+          <button class="btn" data-naca="0006">0006</button>
+          <button class="btn" data-naca="0012">0012</button>
+          <button class="btn" data-naca="2412">2412</button>
+          <button class="btn" data-naca="4415">4415</button>
+        </div>
+        <div class="control">
+          <label for="pg-m"><span>Max. camber m</span> <output id="pg-m-out">2.0%</output></label>
+          <input id="pg-m" type="range" min="0" max="6" step="0.5" value="2">
+        </div>
+        <div class="control">
+          <label for="pg-p"><span>Camber position p</span> <output id="pg-p-out">40%</output></label>
+          <input id="pg-p" type="range" min="2" max="6" step="1" value="4">
+        </div>
+        <div class="control">
+          <label for="pg-t"><span>Thickness t</span> <output id="pg-t-out">12%</output></label>
+          <input id="pg-t" type="range" min="4" max="20" step="1" value="12">
+        </div>
+        <div class="control">
+          <label for="pg-alpha"><span>Angle of attack α</span> <output id="pg-alpha-out">2.0°</output></label>
+          <input id="pg-alpha" type="range" min="-2" max="8" step="0.5" value="2">
+        </div>
+        <h3 style="margin-top:12px">Flight Mach number</h3>
+        <div class="control">
+          <label for="pg-mach"><span>M∞</span> <output id="pg-mach-out">0.60</output></label>
+          <input id="pg-mach" type="range" min="0" max="0.9" step="0.01" value="0.6">
+        </div>
+        <h3 style="margin-top:12px">Correction</h3>
+        <div class="btn-row">
+          <button class="btn" data-rule="pg">Prandtl–Glauert</button>
+          <button class="btn on" data-rule="kt">Kármán–Tsien</button>
+          <button class="btn" data-rule="la">Laitone</button>
+        </div>
+        <div class="box warn" id="pg-warn" hidden><div class="box-title">Above the critical Mach number</div>
+          <p>Part of the upper surface is supersonic and ends in a shock. The corrections are based on small, smooth disturbances,
+            so beyond this point they are only indicative: the real flow has a shock, wave drag and, a little higher, drag divergence.</p></div>
+        <div class="legend">
+          <span><i style="background:var(--accent)"></i>Surface colour: local Mach number (blue slow, orange sonic, red supersonic)</span>
+          <span><i style="background:var(--danger)"></i>Supersonic pocket and terminating shock (sketch)</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== guide ===== -->
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" aria-selected="true"  data-panel="p-overview">Overview</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-theory">Theory</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-results">Key results</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-try">Try this</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-ex">Exercises</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-refs">References</button>
+    </div>
+
+    <!-- Overview -->
+    <div class="tab-panel show prose" id="p-overview">
+      <p>Everything in Aerodynamics I assumed the density was constant. That is fine up to about $M_\infty = 0.3$, but airliners
+        cruise near $M_\infty = 0.8$. In between, the flow is still subsonic everywhere, but the air compresses where it speeds up and
+        the pressure differences grow.</p>
+      <p>The good news is that, for a thin airfoil at small angles, the compressible problem can be transformed back into an
+        incompressible one. The result is a simple rule: take the incompressible pressure coefficient $C_{p,0}$ and divide it by
+        $\beta = \sqrt{1 - M_\infty^2}$. Better rules (Kármán–Tsien, Laitone) refine this for larger suction peaks.</p>
+      <p>As $M_\infty$ rises, the highest local speed on the airfoil eventually reaches the speed of sound. That free-stream Mach
+        number is the <strong>critical Mach number</strong> $M_{crit}$: above it, a pocket of supersonic flow forms on the upper
+        surface, usually ended by a shock, and the drag soon rises sharply.</p>
+      <div class="keyparts">
+        <div class="keypart"><b>Prandtl–Glauert</b><p>$C_p = C_{p,0}/\beta$, and likewise $c_l = c_{l,0}/\beta$.</p></div>
+        <div class="keypart"><b>Better corrections</b><p>Kármán–Tsien and Laitone include the size of $C_{p,0}$ itself.</p></div>
+        <div class="keypart"><b>Sonic pressure</b><p>$C_p^*$: the pressure coefficient where the local Mach number is exactly 1.</p></div>
+        <div class="keypart"><b>Critical Mach</b><p>The $M_\infty$ where $C_{p,min}$ reaches $C_p^*$; thinner airfoils have higher $M_{crit}$.</p></div>
+      </div>
+      <div class="box idea"><div class="box-title">How the simulator works</div>
+        <p>The incompressible pressure distribution comes from the vortex panel method of lesson 05 (100 panels). Each panel's
+          $C_{p,0}$ is then corrected with the rule you choose, and the local Mach number on the surface follows from the corrected
+          $C_p$ with the isentropic relations. The supersonic pocket is a sketch to show where it forms; its real shape and the shock
+          position need a transonic solver.</p></div>
+    </div>
+
+    <!-- Theory -->
+    <div class="tab-panel prose" id="p-theory">
+      <h2>1. The linearised potential equation</h2>
+      <p>For steady, irrotational, isentropic flow, write the velocity as the free stream $V_\infty$ plus small perturbations, $u = V_\infty + \hat u$,
+        $v = \hat v$, with a perturbation velocity potential $\hat\phi$ ($\hat u = \partial\hat\phi/\partial x$, $\hat v = \partial\hat\phi/\partial y$). For a thin
+        body at small angle of attack, keeping only first-order terms in the full potential equation gives</p>
+      $$\left(1 - M_\infty^2\right)\frac{\partial^2\hat\phi}{\partial x^2} + \frac{\partial^2\hat\phi}{\partial y^2} = 0$$
+      <p>It is valid for subsonic and supersonic free streams, but not for transonic ones ($0.8 \lesssim M_\infty \lesssim 1.2$) or very high Mach numbers.
+        The pressure coefficient, also to first order, is</p>
+      $$C_p = \frac{p - p_\infty}{\tfrac{1}{2}\rho_\infty V_\infty^2} = -\frac{2\hat u}{V_\infty}$$
+
+      <h2>2. Prandtl–Glauert rule</h2>
+      <p>With $\beta = \sqrt{1 - M_\infty^2}$, the stretched coordinate $\xi = x$, $\eta = \beta y$ and the new potential $\bar\phi = \beta\hat\phi$, the
+        equation becomes Laplace's equation, $\partial^2\bar\phi/\partial\xi^2 + \partial^2\bar\phi/\partial\eta^2 = 0$: an incompressible flow over the same
+        airfoil shape. Mapping back gives</p>
+      $$C_p = \frac{C_{p,0}}{\sqrt{1 - M_\infty^2}}$$
+      <p>where $C_{p,0}$ is the incompressible value at the same point. Since lift and moment are integrals of $C_p$, they scale the same way:</p>
+      $$c_l = \frac{c_{l,0}}{\sqrt{1 - M_\infty^2}}, \qquad c_m = \frac{c_{m,0}}{\sqrt{1 - M_\infty^2}}$$
+
+      <h2>3. Improved corrections</h2>
+      <p>Prandtl–Glauert under-predicts the suction peaks at higher Mach numbers, because it ignores the size of the local
+        disturbance. Two common improvements:</p>
+      $$\text{Kármán–Tsien:}\quad C_p = \frac{C_{p,0}}{\sqrt{1 - M_\infty^2} + \dfrac{M_\infty^2}{1 + \sqrt{1 - M_\infty^2}}\,\dfrac{C_{p,0}}{2}}$$
+      $$\text{Laitone:}\quad C_p = \frac{C_{p,0}}{\sqrt{1 - M_\infty^2} + \dfrac{M_\infty^2\left(1 + \frac{\gamma - 1}{2}M_\infty^2\right)}{2\sqrt{1 - M_\infty^2}}\,C_{p,0}}$$
+      <p>Here $\gamma$ is the ratio of specific heats (1.4 for air). For a negative $C_{p,0}$ the extra term in the denominator is negative, so both give
+        stronger suction than Prandtl–Glauert; Kármán–Tsien agrees well with experiments on the suction side.</p>
+
+      <h2>4. The critical pressure coefficient</h2>
+      <p>The local Mach number at a point follows from its pressure, since the flow is isentropic from the free stream. Setting the local Mach number to 1 gives
+        the pressure coefficient at which the flow becomes sonic:</p>
+      $$C_p^* = \frac{2}{\gamma M_\infty^2}\left[\left(\frac{2 + (\gamma - 1)M_\infty^2}{\gamma + 1}\right)^{\frac{\gamma}{\gamma - 1}} - 1\right]$$
+      <p>It depends only on $M_\infty$, not on the airfoil: at $M_\infty = 0.5$ it is $-2.13$, at $M_\infty = 0.8$ only $-0.43$.</p>
+
+      <h2>5. The critical Mach number</h2>
+      <p>The minimum pressure on the airfoil grows in magnitude with $M_\infty$ (section 2 or 3), while $C_p^*$ shrinks. The
+        <strong>critical Mach number</strong> is where they meet:</p>
+      $$C_{p,min}(M_{crit}) = C_p^*(M_{crit})$$
+      <p>Graphically, it is the crossing of the two curves in the second plot. A thin airfoil has a small $|C_{p,0,min}|$, so its curve
+        starts higher and crosses later: thinner sections have a higher $M_{crit}$. This is why transonic wings are thin, swept, or both.</p>
+
+      <h2>6. Beyond the critical Mach number</h2>
+      <p>Above $M_{crit}$ a supersonic pocket forms over the upper surface, closed by a shock. A little higher, at the
+        <strong>drag-divergence Mach number</strong>, the shock becomes strong enough to thicken or separate the boundary layer and the
+        drag rises steeply. Supercritical airfoils (flatter upper surfaces) and sweep, which reduces the Mach number normal to the leading
+        edge to roughly $M_\infty\cos\Lambda$ ($\Lambda$ is the sweep angle), push this point to higher flight speeds.</p>
+    </div>
+
+    <!-- Key results -->
+    <div class="tab-panel prose" id="p-results">
+      <div class="box result"><div class="box-title">Prandtl–Glauert</div>
+        <p>$C_p = C_{p,0}/\sqrt{1 - M_\infty^2}$; $c_l$ and $c_m$ scale the same way, so the lift slope is $a_0/\sqrt{1 - M_\infty^2}$.</p></div>
+      <div class="box result"><div class="box-title">Kármán–Tsien</div>
+        <p>$C_p = C_{p,0}\Big/\left[\beta + \dfrac{M_\infty^2}{1 + \beta}\dfrac{C_{p,0}}{2}\right]$, $\beta = \sqrt{1 - M_\infty^2}$.</p></div>
+      <div class="box result"><div class="box-title">Sonic pressure coefficient</div>
+        <p>$C_p^* = \dfrac{2}{\gamma M_\infty^2}\left[\left(\dfrac{2 + (\gamma - 1)M_\infty^2}{\gamma + 1}\right)^{\frac{\gamma}{\gamma - 1}} - 1\right]$</p></div>
+      <div class="box result"><div class="box-title">Critical Mach</div>
+        <p>Solve $C_{p,min}(M_\infty) = C_p^*(M_\infty)$; thinner airfoils and lower lift give higher $M_{crit}$.</p></div>
+      <div class="box warn"><div class="box-title">Assumptions</div>
+        <p>Thin airfoil, small angle of attack, subsonic everywhere (below $M_{crit}$), inviscid and isentropic. The corrections fail
+          as $M_\infty \to 1$, where $\beta \to 0$.</p></div>
+    </div>
+
+    <!-- Try this -->
+    <div class="tab-panel prose" id="p-try">
+      <ol>
+        <li><b>Stretching the pressures.</b> NACA 0012 at α = 2°: move M∞ from 0 to 0.6 and watch both C<sub>p</sub> curves grow away from the dashed M = 0 ones.</li>
+        <li><b>Compare the rules.</b> At M∞ = 0.7, switch between the three corrections: they agree on the lower surface but differ in the suction peak.</li>
+        <li><b>Find M<sub>crit</sub>.</b> Raise M∞ until the highest point of the upper curve touches C<sub>p</sub>*: the surface turns orange there, and
+          the first plot shows the max local M reaching 1.</li>
+        <li><b>Thin is fast.</b> Compare M<sub>crit</sub> for the NACA 0006 and the 0012, then raise α and see it fall.</li>
+        <li><b>The pocket.</b> Go above M<sub>crit</sub>: a supersonic pocket and a shock appear on the upper surface, and the warning explains why the model is no longer reliable.</li>
+      </ol>
+    </div>
+
+    <div class="tab-panel prose" id="p-ex">
+      <div class="exercises" data-set="prandtl-glauert"></div>
+    </div>
+
+    <div class="tab-panel" id="p-refs">
+      <ul class="refs">
+        <li>J. D. Anderson, <em>Fundamentals of Aerodynamics</em>, McGraw-Hill, Chapter 11: the linearised velocity potential equation, the Prandtl–Glauert compressibility correction, the Kármán–Tsien and Laitone corrections, the critical Mach number and critical pressure coefficient, and drag divergence.</li>
+        <li>Content based on the course Aerodynamics II (AE2130-III) followed at Delft University of Technology. Figures and interactive tools are original and computed from the equations above; the incompressible pressures come from the panel method of lesson 05.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager"></nav>
+  </main>
+</div>
+
+<footer><div class="inner">
+  <p>Interactive Fluid Mechanics · a personal project by Álvaro San Román Benítez.</p>
+  <p>Not affiliated with or endorsed by any university.</p>
+</div></footer>
+
+<script src="../assets/js/common.js"></script>
+<script src="../assets/js/lessons.js"></script>
+<script src="../assets/js/exercises/engine.js"></script>
+<script src="../assets/js/airfoil-tools.js"></script>
+<script src="../assets/js/exercises/prandtl-glauert.js"></script>
+<script src="../assets/js/prandtl-glauert.js"></script>
+</body>
+</html>
