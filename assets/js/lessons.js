@@ -40,7 +40,7 @@ const COURSES = [
   { id: 'internal', title: 'Internal Flows', code: 'AE4261', short: 'Internal',
     blurb: 'Vorticity, rotating passages and losses in machines.',
     lessons: [
-      { n: 19, guide: true, title: 'Vorticity & circulation', desc: 'Vortex lines, tubes and how vorticity changes.', art: 'vortex' },
+      { n: 19, title: 'Vorticity & circulation', desc: 'Vortex lines, tubes and how vorticity changes.', art: 'vortex', href: 'internal/vorticity.html' },
       { n: 20, guide: true, title: 'Secondary flows', desc: 'Bends, horseshoe vortices and blade rows.', art: 'bend' },
       { n: 21, title: 'Flow in rotating passages', desc: 'Coriolis, rothalpy and the rotating frame.', art: 'rotor' },
       { n: 22, guide: true, title: 'Loss & entropy', desc: 'Measuring loss in non-uniform flows.', art: 'loss' },

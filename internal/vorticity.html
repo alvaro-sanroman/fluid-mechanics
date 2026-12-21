@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vorticity & circulation · Interactive Fluid Mechanics</title>
+<meta name="description" content="Interactive lesson: vorticity and circulation, Stokes theorem with a draggable loop, paddle-wheel vorticity meters, Kelvin and Helmholtz theorems and vortex stretching.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="../assets/css/style.css">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+</head>
+<body data-lesson="19" data-root="../">
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="6" fill="none" stroke="currentColor" stroke-width="2"/>
+        <path d="M2 9 C 10 9 11 4 16 4 S 22 9 30 9 M2 23 C 10 23 11 28 16 28 S 22 23 30 23" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/></svg>
+      <span class="full">Interactive Fluid Mechanics</span>
+    </a>
+    <nav>
+      <a href="../index.html#aero1">Aerodynamics I</a>
+      <a href="../index.html#aero2">Aerodynamics II</a>
+      <a href="../index.html#viscous">Viscous Flows</a>
+      <a href="../index.html#internal">Internal Flows</a>
+      <a href="../index.html#design">Aircraft Design</a>
+      <a href="../about.html">About</a>
+    </nav>
+    <button class="menu-btn" type="button">☰ Lessons</button>
+    <button class="theme-btn" type="button">☾ Dark</button>
+  </div>
+</header>
+
+<div class="app">
+  <aside class="sidebar" id="sidebar"></aside>
+
+  <main class="lesson-main">
+    <div class="lesson-head">
+      <div>
+        <div class="meta">Internal Flows · Lesson 19</div>
+        <h1>Vorticity &amp; circulation</h1>
+        <p class="sub">Vorticity is the local spin of the fluid; circulation is its total through a loop. Drag a loop through five
+          flows and check that the two always agree, watch little paddle wheels show where the fluid really rotates, and stretch a
+          vortex tube to see why tornadoes and bathtub drains spin so fast.</p>
+      </div>
+    </div>
+
+    <!-- ===== interactive stage ===== -->
+    <section class="stage-wrap" aria-label="Vorticity and circulation explorer">
+      <div>
+        <div class="stage">
+          <canvas id="vo-flow" aria-label="Two-dimensional flow with a closed loop, or a vortex tube being stretched"></canvas>
+          <div class="telemetry">
+            <div class="chip"><div class="lab" id="vo-l0"></div><div class="val" id="vo-v0">—</div></div>
+            <div class="chip"><div class="lab" id="vo-l1"></div><div class="val" id="vo-v1">—</div></div>
+            <div class="chip"><div class="lab" id="vo-l2"></div><div class="val" id="vo-v2">—</div></div>
+            <div class="chip"><div class="lab" id="vo-l3"></div><div class="val" id="vo-v3">—</div></div>
+            <div class="chip"><div class="lab" id="vo-l4"></div><div class="val" id="vo-v4">—</div></div>
+          </div>
+        </div>
+        <div class="subplot">
+          <canvas id="vo-plot" aria-label="Velocity and vorticity profiles, or vorticity and core radius against time"></canvas>
+          <div class="cap" id="vo-cap"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>Part</h3>
+        <div class="btn-row">
+          <button class="btn on" data-mode="loop">Circulation round a loop</button>
+          <button class="btn" data-mode="stretch">Stretching a vortex tube</button>
+        </div>
+        <div id="vo-loop-ctl">
+          <h3 style="margin-top:12px">Flow</h3>
+          <div class="btn-row">
+            <button class="btn" data-flow="solid">Solid-body</button>
+            <button class="btn" data-flow="free">Free vortex</button>
+            <button class="btn on" data-flow="rankine">Rankine</button>
+            <button class="btn" data-flow="oseen">Lamb–Oseen</button>
+            <button class="btn" data-flow="shear">Simple shear</button>
+          </div>
+          <div class="control">
+            <label for="vo-g"><span>Strength Γ (or shear rate)</span> <output id="vo-g-out">1.00</output></label>
+            <input id="vo-g" type="range" min="-2" max="2" step="0.05" value="1">
+          </div>
+          <div class="control" id="vo-rc-box">
+            <label for="vo-rc"><span>Core radius r<sub>c</sub></span> <output id="vo-rc-out">0.35</output></label>
+            <input id="vo-rc" type="range" min="0.1" max="0.8" step="0.01" value="0.35">
+          </div>
+          <h3 style="margin-top:12px">Loop</h3>
+          <div class="btn-row">
+            <button class="btn on" data-shape="circle">Circle</button>
+            <button class="btn" data-shape="square">Square</button>
+          </div>
+          <div class="control">
+            <label for="vo-r"><span>Size (radius or half-side)</span> <output id="vo-r-out">0.45</output></label>
+            <input id="vo-r" type="range" min="0.1" max="1" step="0.01" value="0.45">
+          </div>
+          <div class="btn-row">
+            <button class="btn" data-place="centre">Around the centre</button>
+            <button class="btn" data-place="off">Away from it</button>
+          </div>
+          <div class="btn-row" style="margin-top:12px"><button class="btn on" id="vo-particles">Particles</button></div>
+        </div>
+        <div id="vo-str-ctl" style="display:none">
+          <div class="control">
+            <label for="vo-a"><span>Axial strain rate a</span> <output id="vo-a-out">1.0</output></label>
+            <input id="vo-a" type="range" min="0.2" max="3" step="0.1" value="1">
+          </div>
+          <div class="control">
+            <label for="vo-nu"><span>Viscosity ν/(a r<sub>0</sub>²)</span> <output id="vo-nu-out">0.000</output></label>
+            <input id="vo-nu" type="range" min="0" max="0.05" step="0.001" value="0">
+          </div>
+          <div class="btn-row"><button class="btn" id="vo-play">Restart</button></div>
+        </div>
+        <div class="legend">
+          <span><i style="background:var(--accent-2)"></i>Orange: ω &gt; 0 (anticlockwise); blue: ω &lt; 0</span>
+          <span><i style="background:var(--danger)"></i>Integration loop (anticlockwise)</span>
+          <span><i style="background:var(--ink)"></i>Paddle wheels: fixed, spinning at ω/2</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== guide ===== -->
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" aria-selected="true"  data-panel="p-overview">Overview</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-theory">Theory</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-results">Key results</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-try">Try this</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-ex">Exercises</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-refs">References</button>
+    </div>
+
+    <!-- Overview -->
+    <div class="tab-panel show prose" id="p-overview">
+      <p>Internal flows (in ducts, bends, compressors and turbines) are full of swirl, secondary motions and vortices. The quantity
+        that tracks all of them is the <strong>vorticity</strong> $\boldsymbol{\omega} = \nabla\times\mathbf{V}$, twice the local angular
+        velocity of a fluid element. Its integral over a surface, equal to the line integral of the velocity round the edge of that
+        surface, is the <strong>circulation</strong> $\Gamma$.</p>
+      <p>Two surprises are worth seeing for yourself. First, a flow can go round in circles without any vorticity (the free vortex),
+        and a flow along straight lines can be full of it (a shear flow). Second, in an inviscid fluid the circulation round a loop
+        that moves with the fluid never changes, so stretching a vortex tube makes it spin faster.</p>
+      <div class="keyparts">
+        <div class="keypart"><b>Vorticity</b><p>$\omega = \partial v/\partial x - \partial u/\partial y$ in 2D: the local spin, measured by a tiny paddle wheel.</p></div>
+        <div class="keypart"><b>Circulation</b><p>$\Gamma = \oint\mathbf{V}\cdot d\mathbf{s} = \iint\omega\,dA$ (Stokes' theorem).</p></div>
+        <div class="keypart"><b>Kelvin</b><p>In an inviscid, barotropic flow with conservative forces, $\Gamma$ of a material loop is constant.</p></div>
+        <div class="keypart"><b>Helmholtz</b><p>Vortex lines move with the fluid; stretching a tube raises its vorticity.</p></div>
+      </div>
+      <div class="box idea"><div class="box-title">How to read the picture</div>
+        <p>The background is coloured by vorticity: orange for anticlockwise, blue for clockwise. The grey dots are tracer particles
+          carried by the flow. The black crosses are paddle wheels fixed in place: they turn only if the fluid there rotates.
+          The red dashed loop is where the circulation is computed; drag it with the mouse or your finger.</p></div>
+    </div>
+
+    <!-- Theory -->
+    <div class="tab-panel prose" id="p-theory">
+      <h2>1. Vorticity</h2>
+      <p>For a velocity field $\mathbf{V} = (u, v, w)$, the vorticity is</p>
+      $$\boldsymbol{\omega} = \nabla\times\mathbf{V} = \left(\frac{\partial w}{\partial y} - \frac{\partial v}{\partial z},\ \frac{\partial u}{\partial z} - \frac{\partial w}{\partial x},\ \frac{\partial v}{\partial x} - \frac{\partial u}{\partial y}\right)$$
+      <p>In a two-dimensional flow only the last component remains, $\omega = \partial v/\partial x - \partial u/\partial y$, positive for
+        anticlockwise rotation. A small fluid element rotates as a whole with angular velocity $\boldsymbol\omega/2$. A flow with
+        $\boldsymbol\omega = 0$ everywhere is <strong>irrotational</strong> and has a velocity potential.</p>
+      <ul>
+        <li><b>Solid-body rotation</b> ($v_\theta = \Omega r$): $\omega = 2\Omega$ everywhere.</li>
+        <li><b>Free vortex</b> ($v_\theta = \Gamma/2\pi r$): $\omega = 0$ for $r &gt; 0$; all the circulation is concentrated on the axis.</li>
+        <li><b>Rankine vortex</b>: solid-body core of radius $r_c$ inside, free vortex outside.</li>
+        <li><b>Lamb–Oseen vortex</b>: $v_\theta = \frac{\Gamma}{2\pi r}\left(1 - e^{-r^2/r_c^2}\right)$, a smooth core with Gaussian vorticity $\omega = \frac{\Gamma}{\pi r_c^2}e^{-r^2/r_c^2}$.</li>
+        <li><b>Simple shear</b> ($u = ky$, $v = 0$): straight streamlines, yet $\omega = -k$.</li>
+      </ul>
+
+      <h2>2. Circulation and Stokes' theorem</h2>
+      <p>The circulation round a closed curve $C$ bounding a surface $A$ is</p>
+      $$\Gamma = \oint_C \mathbf{V}\cdot d\mathbf{s} = \iint_A \boldsymbol\omega\cdot\mathbf{n}\,dA$$
+      <p>with $d\mathbf{s}$ an element of the curve and $\mathbf{n}$ the unit normal to the surface (right-hand rule). So the circulation is
+        the flux of vorticity through the loop. For a small loop, $\omega \approx \Gamma/A$: vorticity is circulation per unit area.</p>
+
+      <h2>3. Vortex lines and Helmholtz's theorems</h2>
+      <p>A vortex line is everywhere tangent to $\boldsymbol\omega$, and a vortex tube is the bundle of vortex lines through a closed
+        curve. Since $\nabla\cdot\boldsymbol\omega = 0$, the circulation is the same round every section of a tube (its
+        <em>strength</em>), so a tube cannot end inside the fluid: it closes on itself or ends on a wall or a free surface. In an
+        inviscid, barotropic flow with conservative body forces, vortex lines move with the fluid.</p>
+
+      <h2>4. Kelvin's circulation theorem</h2>
+      <p>For a material loop (one that moves with the fluid), the rate of change of circulation is</p>
+      $$\frac{D\Gamma}{Dt} = -\oint\frac{dp}{\rho} + \oint\nu\nabla^2\mathbf{V}\cdot d\mathbf{s}$$
+      <p>with $p$ the pressure, $\rho$ the density and $\nu$ the kinematic viscosity. If density depends only on pressure (barotropic)
+        the first term is zero, and without viscosity $D\Gamma/Dt = 0$. Circulation can only be created by viscous forces (at walls,
+        in shear layers) or by baroclinic effects, where surfaces of constant $p$ and $\rho$ are not aligned.</p>
+
+      <h2>5. The vorticity equation: stretching and tilting</h2>
+      <p>Taking the curl of the momentum equation for an incompressible fluid gives</p>
+      $$\frac{D\boldsymbol\omega}{Dt} = (\boldsymbol\omega\cdot\nabla)\mathbf{V} + \nu\nabla^2\boldsymbol\omega$$
+      <p>The first term on the right changes vorticity by <strong>stretching</strong> (velocity gradient along a vortex line) and
+        <strong>tilting</strong> (gradient across it). The second <strong>diffuses</strong> it, like heat. Stretching a tube by an axial
+        strain $a$ makes it longer and thinner; with its volume fixed and its circulation $\Gamma = \omega A$ constant, the vorticity
+        grows as $e^{at}$. Viscosity limits this: a Gaussian core then tends to the <strong>Burgers vortex</strong>, with</p>
+      $$\frac{d r_c^2}{dt} = -a r_c^2 + 4\nu \quad\Rightarrow\quad r_c \to \sqrt{\frac{4\nu}{a}}$$
+      <p>where $r_c$ is the core radius. This balance between stretching and diffusion sets the size of the smallest eddies in turbulence.</p>
+
+      <h2>6. Vorticity and entropy: Crocco's theorem</h2>
+      <p>For steady, inviscid flow without body forces, the momentum equation can be written as</p>
+      $$\mathbf{V}\times\boldsymbol\omega = \nabla h_0 - T\nabla s$$
+      <p>with $h_0$ the stagnation enthalpy, $T$ the temperature and $s$ the entropy. A flow with uniform $h_0$ and $s$ is irrotational;
+        gradients of either, for example behind a curved shock or downstream of a non-uniform blade row, come with vorticity.</p>
+    </div>
+
+    <!-- Key results -->
+    <div class="tab-panel prose" id="p-results">
+      <div class="box result"><div class="box-title">Definitions</div>
+        <p>$\boldsymbol\omega = \nabla\times\mathbf{V}$ (twice the local rotation rate); $\Gamma = \oint\mathbf{V}\cdot d\mathbf{s} = \iint\boldsymbol\omega\cdot\mathbf{n}\,dA$.</p></div>
+      <div class="box result"><div class="box-title">Kelvin</div>
+        <p>$D\Gamma/Dt = 0$ for a material loop in inviscid, barotropic flow with conservative forces.</p></div>
+      <div class="box result"><div class="box-title">Vorticity equation</div>
+        <p>$D\boldsymbol\omega/Dt = (\boldsymbol\omega\cdot\nabla)\mathbf{V} + \nu\nabla^2\boldsymbol\omega$: stretching, tilting, diffusion.</p></div>
+      <div class="box result"><div class="box-title">Crocco</div>
+        <p>$\mathbf{V}\times\boldsymbol\omega = \nabla h_0 - T\nabla s$: non-uniform $h_0$ or $s$ means vorticity.</p></div>
+      <div class="box warn"><div class="box-title">Sign convention</div>
+        <p>Here $\omega$ and $\Gamma$ are positive anticlockwise, as in most vorticity texts. In the Aerodynamics I lessons the
+          circulation of an airfoil was taken positive clockwise, so that positive $\Gamma$ gives positive lift.</p></div>
+    </div>
+
+    <!-- Try this -->
+    <div class="tab-panel prose" id="p-try">
+      <ol>
+        <li><b>Stokes' theorem.</b> In any flow, move and resize the loop: the line integral and the area integral always agree.</li>
+        <li><b>Spin without rotation.</b> Choose the free vortex. The particles go round, but the paddle wheels stay still. Put the loop
+          away from the centre: Γ = 0. Move it over the centre: Γ jumps to the full strength.</li>
+        <li><b>Rotation without spin.</b> Choose simple shear: the streamlines are straight, yet every paddle wheel turns and Γ grows with the loop area.</li>
+        <li><b>Rankine core.</b> With a loop around the centre, grow it past r<sub>c</sub>: Γ increases until the loop contains the whole core, then stays constant.</li>
+        <li><b>Stretch a tube.</b> In the second part, without viscosity the vorticity keeps growing; add a little viscosity and the core settles at the Burgers radius.</li>
+      </ol>
+    </div>
+
+    <div class="tab-panel prose" id="p-ex">
+      <div class="exercises" data-set="vorticity"></div>
+    </div>
+
+    <div class="tab-panel" id="p-refs">
+      <ul class="refs">
+        <li>E. M. Greitzer, C. S. Tan and M. B. Graf, <em>Internal Flow: Concepts and Applications</em>, Cambridge University Press, Chapter 3: vorticity and circulation, Kelvin's and Helmholtz's theorems, the vorticity equation and Crocco's theorem.</li>
+        <li>Content based on the course Internal Flows (AE4261) followed at Delft University of Technology. Figures and interactive tools are original and computed from the equations above.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager"></nav>
+  </main>
+</div>
+
+<footer><div class="inner">
+  <p>Interactive Fluid Mechanics · a personal project by Álvaro San Román Benítez.</p>
+  <p>Not affiliated with or endorsed by any university.</p>
+</div></footer>
+
+<script src="../assets/js/common.js"></script>
+<script src="../assets/js/lessons.js"></script>
+<script src="../assets/js/exercises/engine.js"></script>
+<script src="../assets/js/exercises/vorticity.js"></script>
+<script src="../assets/js/vorticity.js"></script>
+</body>
+</html>
