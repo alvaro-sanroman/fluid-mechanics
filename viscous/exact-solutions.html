@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exact viscous solutions · Interactive Fluid Mechanics</title>
+<meta name="description" content="Interactive lesson: exact solutions of the Navier–Stokes equations: Couette–Poiseuille flow, Hagen–Poiseuille pipe flow, the suddenly started plate and Hiemenz stagnation-point flow.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="../assets/css/style.css">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+</head>
+<body data-lesson="14" data-root="../">
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="6" fill="none" stroke="currentColor" stroke-width="2"/>
+        <path d="M2 9 C 10 9 11 4 16 4 S 22 9 30 9 M2 23 C 10 23 11 28 16 28 S 22 23 30 23" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/></svg>
+      <span class="full">Interactive Fluid Mechanics</span>
+    </a>
+    <nav>
+      <a href="../index.html#aero1">Aerodynamics I</a>
+      <a href="../index.html#aero2">Aerodynamics II</a>
+      <a href="../index.html#viscous">Viscous Flows</a>
+      <a href="../index.html#internal">Internal Flows</a>
+      <a href="../index.html#design">Aircraft Design</a>
+      <a href="../about.html">About</a>
+    </nav>
+    <button class="menu-btn" type="button">☰ Lessons</button>
+    <button class="theme-btn" type="button">☾ Dark</button>
+  </div>
+</header>
+
+<div class="app">
+  <aside class="sidebar" id="sidebar"></aside>
+
+  <main class="lesson-main">
+    <div class="lesson-head">
+      <div>
+        <div class="meta">Viscous Flows · Lesson 14</div>
+        <h1>Exact viscous solutions</h1>
+        <p class="sub">The Navier–Stokes equations rarely have exact solutions, but a few simple geometries make the nonlinear terms
+          vanish. Shear a fluid between plates, push it through a pipe, start a plate suddenly or blow a jet onto a wall: four exact
+          flows that show how viscosity spreads momentum, and that test every numerical method.</p>
+      </div>
+    </div>
+
+    <!-- ===== interactive stage ===== -->
+    <section class="stage-wrap" aria-label="Exact viscous solutions explorer">
+      <div>
+        <div class="stage">
+          <canvas id="xs-flow" aria-label="Viscous flow between plates, in a pipe, over a suddenly started plate or at a stagnation point"></canvas>
+          <div class="telemetry">
+            <div class="chip" id="xs-c0"><div class="lab" id="xs-l0"></div><div class="val" id="xs-v0">—</div></div>
+            <div class="chip" id="xs-c1"><div class="lab" id="xs-l1"></div><div class="val" id="xs-v1">—</div></div>
+            <div class="chip" id="xs-c2"><div class="lab" id="xs-l2"></div><div class="val" id="xs-v2">—</div></div>
+            <div class="chip" id="xs-c3"><div class="lab" id="xs-l3"></div><div class="val" id="xs-v3">—</div></div>
+            <div class="chip" id="xs-c4"><div class="lab" id="xs-l4"></div><div class="val" id="xs-v4">—</div></div>
+            <div class="chip" id="xs-c5"><div class="lab" id="xs-l5"></div><div class="val" id="xs-v5">—</div></div>
+          </div>
+        </div>
+        <div class="subplot">
+          <canvas id="xs-plot" aria-label="Velocity profile of the selected flow"></canvas>
+          <div class="cap" id="xs-cap"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>Flow</h3>
+        <div class="btn-row">
+          <button class="btn on" data-mode="couette">Couette–Poiseuille</button>
+          <button class="btn" data-mode="pipe">Pipe (Hagen–Poiseuille)</button>
+          <button class="btn" data-mode="stokes">Suddenly started plate</button>
+          <button class="btn" data-mode="stag">Stagnation point</button>
+        </div>
+        <div class="control" id="xs-u-box">
+          <label for="xs-u"><span>Top-wall speed U/U<sub>ref</sub></span> <output id="xs-u-out">1.00</output></label>
+          <input id="xs-u" type="range" min="-1" max="1" step="0.05" value="1">
+        </div>
+        <div class="control" id="xs-g-box">
+          <label for="xs-g"><span>Pressure term G/U<sub>ref</sub>, G = −(h²/2μ) dp/dx</span> <output id="xs-g-out">0.00</output></label>
+          <input id="xs-g" type="range" min="-3" max="3" step="0.05" value="0">
+        </div>
+        <div class="control" id="xs-d-box">
+          <label for="xs-d"><span>Pipe diameter D</span> <output id="xs-d-out">10 mm</output></label>
+          <input id="xs-d" type="range" min="1" max="50" step="1" value="10">
+        </div>
+        <div class="control" id="xs-dp-box">
+          <label for="xs-dp"><span>Pressure drop per length −dp/dx</span> <output id="xs-dp-out">20.0 Pa/m</output></label>
+          <input id="xs-dp" type="range" min="-1" max="5" step="0.05" value="1.30103">
+        </div>
+        <div class="control" id="xs-a-box">
+          <label for="xs-a"><span>Strain rate a (outer flow u = a x)</span> <output id="xs-a-out">10 s⁻¹</output></label>
+          <input id="xs-a" type="range" min="0" max="3" step="0.05" value="1">
+        </div>
+        <div id="xs-fl-box">
+          <h3 style="margin-top:12px">Fluid (20 °C)</h3>
+          <div class="btn-row">
+            <button class="btn on" data-fluid="water">Water</button>
+            <button class="btn" data-fluid="air">Air</button>
+            <button class="btn" data-fluid="oil">Engine oil</button>
+          </div>
+        </div>
+        <div class="btn-row" id="xs-play-box" style="margin-top:12px">
+          <button class="btn" id="xs-play">Pause</button>
+          <button class="btn" id="xs-restart">Restart</button>
+        </div>
+        <div class="btn-row" style="margin-top:12px"><button class="btn on" id="xs-particles">Particles</button></div>
+        <div class="legend">
+          <span><i style="background:var(--accent)"></i>Velocity profile and particles</span>
+          <span><i style="background:var(--accent-2)"></i>Moving wall</span>
+          <span><i style="background:var(--ink)"></i>Boundary-layer edge δ<sub>99</sub> (dashed)</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== guide ===== -->
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" aria-selected="true"  data-panel="p-overview">Overview</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-theory">Theory</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-results">Key results</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-try">Try this</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-ex">Exercises</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-refs">References</button>
+    </div>
+
+    <!-- Overview -->
+    <div class="tab-panel show prose" id="p-overview">
+      <p>The Navier–Stokes equations are nonlinear because of the convective acceleration $(\mathbf{V}\cdot\nabla)\mathbf{V}$. In a few
+        special flows that term vanishes identically, or the equations reduce to an ordinary differential equation, and an exact
+        solution exists. They are rare, but they are the best way to see what viscosity does on its own.</p>
+      <div class="keyparts">
+        <div class="keypart"><b>Couette–Poiseuille</b><p>Between two plates: a straight line from the moving wall plus a parabola from the pressure gradient.</p></div>
+        <div class="keypart"><b>Hagen–Poiseuille</b><p>In a pipe: a paraboloid, with the flow rate growing with the fourth power of the radius.</p></div>
+        <div class="keypart"><b>Stokes' first problem</b><p>A plate starts suddenly: the motion diffuses into the fluid, with a thickness growing like $\sqrt{\nu t}$.</p></div>
+        <div class="keypart"><b>Hiemenz flow</b><p>A flow hits a wall: a boundary layer of constant thickness $\approx 2.4\sqrt{\nu/a}$.</p></div>
+      </div>
+      <div class="box idea"><div class="box-title">One message in all four</div>
+        <p>Viscosity moves momentum across the flow at a rate set by the kinematic viscosity $\nu = \mu/\rho$ ($\mu$ is the dynamic
+          viscosity, $\rho$ the density). Over a time $t$ it reaches a distance of order $\sqrt{\nu t}$. In a boundary layer the time
+          available is the time the fluid spends near the wall, which is why its thickness scales with $\sqrt{\nu x/U}$.</p></div>
+    </div>
+
+    <!-- Theory -->
+    <div class="tab-panel prose" id="p-theory">
+      <h2>1. The equations</h2>
+      <p>For an incompressible fluid with constant viscosity, the Navier–Stokes and continuity equations are</p>
+      $$\rho\left(\frac{\partial\mathbf{V}}{\partial t} + (\mathbf{V}\cdot\nabla)\mathbf{V}\right) = -\nabla p + \mu\nabla^2\mathbf{V}, \qquad \nabla\cdot\mathbf{V} = 0$$
+      <p>with $\mathbf{V} = (u, v, w)$ the velocity, $p$ the pressure, $\rho$ the density and $\mu$ the dynamic viscosity. At a wall the
+        fluid has the velocity of the wall (no slip).</p>
+
+      <h2>2. Couette–Poiseuille flow</h2>
+      <p>Two infinite parallel plates a distance $h$ apart; the lower one is fixed and the upper one moves at speed $U$, with a constant
+        pressure gradient $dp/dx$ along them. If the flow is fully developed, $u = u(y)$ and $v = 0$, so continuity holds and the convective
+        term is zero. The $x$-momentum equation becomes</p>
+      $$\mu\frac{d^2u}{dy^2} = \frac{dp}{dx}$$
+      <p>Integrating twice with $u(0) = 0$ and $u(h) = U$:</p>
+      $$u(y) = U\frac{y}{h} + G\,\frac{y}{h}\left(1 - \frac{y}{h}\right), \qquad G = -\frac{h^2}{2\mu}\frac{dp}{dx}$$
+      <p>The ratio $P = G/U$ measures the pressure gradient against the wall motion. The flow rate per unit width and the wall shear stresses are</p>
+      $$\frac{Q}{h} = \frac{U}{2} + \frac{G}{6}, \qquad \tau_{bottom} = \mu\frac{du}{dy}\bigg|_0 = \frac{\mu}{h}(U + G), \qquad \mu\frac{du}{dy}\bigg|_h = \frac{\mu}{h}(U - G)$$
+      <p>For $P &lt; -1$ (an adverse gradient strong enough) the flow reverses near the fixed wall; for $P = -3$ the net flow rate is zero.
+        With $U = 0$ it is plane Poiseuille flow, with maximum velocity $G/4$ at the centre.</p>
+
+      <h2>3. Hagen–Poiseuille flow in a pipe</h2>
+      <p>In a circular pipe of radius $R$ the same reasoning in cylindrical coordinates ($r$ is the distance from the axis) gives</p>
+      $$\frac{\mu}{r}\frac{d}{dr}\left(r\frac{du}{dr}\right) = \frac{dp}{dx} \quad\Rightarrow\quad u(r) = u_{max}\left(1 - \frac{r^2}{R^2}\right), \qquad u_{max} = -\frac{dp}{dx}\frac{R^2}{4\mu}$$
+      <p>The mean velocity is $\bar u = u_{max}/2$ and the flow rate</p>
+      $$Q = \pi R^2\bar u = \frac{\pi R^4}{8\mu}\left(-\frac{dp}{dx}\right)$$
+      <p>The wall shear stress is $\tau_w = -\frac{dp}{dx}\frac{R}{2}$, and the Darcy friction factor $f$, defined by $-\frac{dp}{dx} = f\frac{1}{D}\frac{\rho\bar u^2}{2}$ with $D = 2R$, is</p>
+      $$f = \frac{64}{Re_D}, \qquad Re_D = \frac{\rho\bar uD}{\mu}$$
+      <p>This laminar solution is observed up to about $Re_D \approx 2300$; above that, pipe flow usually becomes turbulent.</p>
+
+      <h2>4. Stokes' first problem: the suddenly started plate</h2>
+      <p>A fluid at rest above an infinite plate; at $t = 0$ the plate starts moving at speed $U$. Now $u = u(y, t)$ and there is no pressure gradient:</p>
+      $$\frac{\partial u}{\partial t} = \nu\frac{\partial^2 u}{\partial y^2}, \qquad \nu = \frac{\mu}{\rho}$$
+      <p>the diffusion (heat) equation. There is no length scale in the problem, so the solution depends only on the similarity variable
+        $\eta = y/(2\sqrt{\nu t})$:</p>
+      $$\frac{u}{U} = \operatorname{erfc}(\eta) = 1 - \frac{2}{\sqrt\pi}\int_0^\eta e^{-s^2}\,ds$$
+      <p>$u/U$ falls to 0.01 at $\eta = 1.82$, so the disturbed layer is $\delta_{99} = 3.64\sqrt{\nu t}$ thick, and the wall shear stress
+        $\tau_w = \mu U/\sqrt{\pi\nu t}$ decays with time.</p>
+
+      <h2>5. Hiemenz stagnation-point flow</h2>
+      <p>A flow approaching a wall head-on has, far from the wall, the inviscid velocities $u_e = ax$, $v_e = -ay$, where $a$ is the strain rate.
+        Hiemenz looked for a solution with a stream function $\psi = \sqrt{a\nu}\,x f(\eta)$, $\eta = y\sqrt{a/\nu}$, so that
+        $u = ax f'(\eta)$ and $v = -\sqrt{a\nu}f(\eta)$. Substituting into the Navier–Stokes equations gives an ordinary differential equation:</p>
+      $$f''' + ff'' + 1 - f'^2 = 0, \qquad f(0) = f'(0) = 0, \quad f'(\infty) = 1$$
+      <p>Solved numerically (by shooting), it gives $f''(0) = 1.2326$. The velocity reaches 99 % of the outer value at $\eta \approx 2.38$, so</p>
+      $$\delta_{99} \approx 2.38\sqrt{\frac{\nu}{a}}, \qquad \delta^* = 0.648\sqrt{\frac{\nu}{a}}, \qquad \tau_w = 1.2326\,\mu\,a\,x\sqrt{\frac{a}{\nu}}$$
+      <p>The layer has the <em>same thickness everywhere</em> along the wall: the fluid is carried away sideways as fast as viscosity
+        spreads into it. This flow is the starting condition at the leading edge of every blunt body.</p>
+    </div>
+
+    <!-- Key results -->
+    <div class="tab-panel prose" id="p-results">
+      <div class="box result"><div class="box-title">Couette–Poiseuille</div>
+        <p>$u = U\frac{y}{h} + G\frac{y}{h}\left(1 - \frac{y}{h}\right)$, $G = -\frac{h^2}{2\mu}\frac{dp}{dx}$; reverse flow for $G/U &lt; -1$.</p></div>
+      <div class="box result"><div class="box-title">Pipe</div>
+        <p>$Q = \dfrac{\pi R^4}{8\mu}\left(-\dfrac{dp}{dx}\right)$, $\bar u = u_{max}/2$, $f = 64/Re_D$, laminar up to $Re_D \approx 2300$.</p></div>
+      <div class="box result"><div class="box-title">Suddenly started plate</div>
+        <p>$u/U = \operatorname{erfc}\big(y/2\sqrt{\nu t}\big)$, $\delta_{99} = 3.64\sqrt{\nu t}$, $\tau_w = \mu U/\sqrt{\pi\nu t}$.</p></div>
+      <div class="box result"><div class="box-title">Stagnation point</div>
+        <p>$f''' + ff'' + 1 - f'^2 = 0$, $f''(0) = 1.2326$, $\delta_{99} \approx 2.38\sqrt{\nu/a}$, constant along the wall.</p></div>
+      <div class="box warn"><div class="box-title">Assumptions</div>
+        <p>Incompressible, constant viscosity, infinite walls (no ends or entrance effects), laminar. Real pipe and channel flows need an
+          entrance length to become fully developed, and they become turbulent at high Reynolds number.</p></div>
+    </div>
+
+    <!-- Try this -->
+    <div class="tab-panel prose" id="p-try">
+      <ol>
+        <li><b>Linear plus parabola.</b> In Couette–Poiseuille, start with G = 0 (a straight line), then add a positive G: the parabola bulges forward.</li>
+        <li><b>Make it reverse.</b> Set U = 1 and lower G below −1: the flow near the fixed bottom wall reverses. At G = −3 the net flow rate is zero.</li>
+        <li><b>Pure Poiseuille.</b> Set U = 0: the profile becomes a symmetric parabola, and the shear at the two walls is equal and opposite.</li>
+        <li><b>Fourth power.</b> In the pipe, double the diameter at the same −dp/dx: the flow rate rises 16 times, and the Reynolds number tells you when the laminar result stops being realistic.</li>
+        <li><b>Diffusion speed.</b> Run the suddenly started plate in water and then in oil: the oil layer is about 18 times thicker at the same time, since √(ν<sub>oil</sub>/ν<sub>water</sub>) ≈ 18.</li>
+        <li><b>Constant thickness.</b> At the stagnation point, raise the strain rate a: the boundary layer gets thinner as 1/√a, but stays flat along the wall.</li>
+      </ol>
+    </div>
+
+    <div class="tab-panel prose" id="p-ex">
+      <div class="exercises" data-set="exact-solutions"></div>
+    </div>
+
+    <div class="tab-panel" id="p-refs">
+      <ul class="refs">
+        <li>F. M. White, <em>Viscous Fluid Flow</em>, McGraw-Hill, Chapter 3: Couette flows with and without pressure gradient, Poiseuille flow in a channel and in a pipe, the suddenly accelerated plate (Stokes' first problem) and the Hiemenz stagnation-point flow.</li>
+        <li>Fluid properties at 20 °C from standard tables (White).</li>
+        <li>Content based on the course Viscous Flows (AE4120) followed at Delft University of Technology. Figures and interactive tools are original and computed from the equations above; the Hiemenz solution is integrated numerically in the page.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager"></nav>
+  </main>
+</div>
+
+<footer><div class="inner">
+  <p>Interactive Fluid Mechanics · a personal project by Álvaro San Román Benítez.</p>
+  <p>Not affiliated with or endorsed by any university.</p>
+</div></footer>
+
+<script src="../assets/js/common.js"></script>
+<script src="../assets/js/lessons.js"></script>
+<script src="../assets/js/exercises/engine.js"></script>
+<script src="../assets/js/exercises/exact-solutions.js"></script>
+<script src="../assets/js/exact-solutions.js"></script>
+</body>
+</html>

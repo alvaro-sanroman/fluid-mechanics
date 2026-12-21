@@ -31,7 +31,7 @@ const COURSES = [
     blurb: 'Boundary layers, separation and turbulence.',
     lessons: [
       { n: 13, title: 'The boundary layer idea', desc: 'Prandtl’s thin layer where viscosity matters.', art: 'bl', href: 'viscous/boundary-layer.html' },
-      { n: 14, title: 'Exact viscous solutions', desc: 'Couette, Poiseuille and stagnation-point flow.', art: 'couette' },
+      { n: 14, title: 'Exact viscous solutions', desc: 'Couette, Poiseuille and stagnation-point flow.', art: 'couette', href: 'viscous/exact-solutions.html' },
       { n: 15, title: 'Blasius & similarity', desc: 'The flat-plate laminar boundary layer.', art: 'blasius' },
       { n: 16, title: 'Pressure gradients & separation', desc: 'Falkner–Skan profiles and when the flow detaches.', art: 'sep' },
       { n: 17, guide: true, title: 'Stability & transition', desc: 'How a laminar layer becomes turbulent.', art: 'wave' },
