@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flow in rotating passages · Interactive Fluid Mechanics</title>
+<meta name="description" content="Interactive lesson: flow in a rotating impeller passage (Coriolis, relative eddy, rothalpy) and the velocity triangles and Euler equation of an axial compressor rotor.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="../assets/css/style.css">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+</head>
+<body data-lesson="21" data-root="../">
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="6" fill="none" stroke="currentColor" stroke-width="2"/>
+        <path d="M2 9 C 10 9 11 4 16 4 S 22 9 30 9 M2 23 C 10 23 11 28 16 28 S 22 23 30 23" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/></svg>
+      <span class="full">Interactive Fluid Mechanics</span>
+    </a>
+    <nav>
+      <a href="../index.html#aero1">Aerodynamics I</a>
+      <a href="../index.html#aero2">Aerodynamics II</a>
+      <a href="../index.html#viscous">Viscous Flows</a>
+      <a href="../index.html#internal">Internal Flows</a>
+      <a href="../index.html#design">Aircraft Design</a>
+      <a href="../about.html">About</a>
+    </nav>
+    <button class="menu-btn" type="button">☰ Lessons</button>
+    <button class="theme-btn" type="button">☾ Dark</button>
+  </div>
+</header>
+
+<div class="app">
+  <aside class="sidebar" id="sidebar"></aside>
+
+  <main class="lesson-main">
+    <div class="lesson-head">
+      <div>
+        <div class="meta">Internal Flows · Lesson 21</div>
+        <h1>Flow in rotating passages</h1>
+        <p class="sub">Inside a compressor or a pump impeller the blades rotate, and the flow is easiest to understand from the
+          blades' point of view. In that rotating frame two new forces appear, Coriolis and centrifugal, the flow develops a
+          relative eddy, and energy is tracked by a quantity called rothalpy. Then the velocity triangles show how a rotor does work.</p>
+      </div>
+    </div>
+
+    <!-- ===== interactive stage ===== -->
+    <section class="stage-wrap" aria-label="Rotating passage explorer">
+      <div>
+        <div class="stage">
+          <canvas id="rp-flow" aria-label="Flow through a rotating blade passage, or velocity triangles of a compressor rotor"></canvas>
+          <div class="telemetry">
+            <div class="chip"><div class="lab" id="rp-l0"></div><div class="val" id="rp-v0">—</div></div>
+            <div class="chip"><div class="lab" id="rp-l1"></div><div class="val" id="rp-v1">—</div></div>
+            <div class="chip"><div class="lab" id="rp-l2"></div><div class="val" id="rp-v2">—</div></div>
+            <div class="chip"><div class="lab" id="rp-l3"></div><div class="val" id="rp-v3">—</div></div>
+            <div class="chip"><div class="lab" id="rp-l4"></div><div class="val" id="rp-v4">—</div></div>
+            <div class="chip"><div class="lab" id="rp-l5"></div><div class="val" id="rp-v5">—</div></div>
+          </div>
+        </div>
+        <div class="subplot">
+          <canvas id="rp-plot" aria-label="Velocity across the passage, or work coefficient against flow coefficient"></canvas>
+          <div class="cap" id="rp-cap"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>Part</h3>
+        <div class="btn-row">
+          <button class="btn on" data-mode="channel">Rotating passage</button>
+          <button class="btn" data-mode="tri">Velocity triangles</button>
+        </div>
+        <div id="rp-ch-ctl">
+          <div class="control">
+            <label for="rp-ro"><span>Rotation number Ro = Ωb/W̄</span> <output id="rp-ro-out">0.60</output></label>
+            <input id="rp-ro" type="range" min="0" max="2" step="0.02" value="0.6">
+          </div>
+          <div class="control">
+            <label for="rp-b"><span>Passage width b / length</span> <output id="rp-b-out">0.30</output></label>
+            <input id="rp-b" type="range" min="0.15" max="0.5" step="0.01" value="0.3">
+          </div>
+          <h3 style="margin-top:12px">View</h3>
+          <div class="btn-row">
+            <button class="btn on" data-frame="rel">Rotating frame</button>
+            <button class="btn" data-frame="abs">Absolute frame</button>
+          </div>
+          <div class="btn-row" style="margin-top:12px"><button class="btn on" id="rp-particles">Particles</button></div>
+        </div>
+        <div id="rp-tr-ctl" style="display:none">
+          <div class="control">
+            <label for="rp-u"><span>Blade speed U</span> <output id="rp-u-out">300 m/s</output></label>
+            <input id="rp-u" type="range" min="100" max="500" step="5" value="300">
+          </div>
+          <div class="control">
+            <label for="rp-phi"><span>Flow coefficient φ = c<sub>x</sub>/U</span> <output id="rp-phi-out">0.55</output></label>
+            <input id="rp-phi" type="range" min="0.25" max="1.1" step="0.01" value="0.55">
+          </div>
+          <div class="control">
+            <label for="rp-a1"><span>Inlet swirl angle α<sub>1</sub></span> <output id="rp-a1-out">10°</output></label>
+            <input id="rp-a1" type="range" min="-20" max="40" step="1" value="10">
+          </div>
+          <div class="control">
+            <label for="rp-b2"><span>Rotor exit relative angle β<sub>2</sub></span> <output id="rp-b2-out">-45°</output></label>
+            <input id="rp-b2" type="range" min="-70" max="0" step="1" value="-45">
+          </div>
+          <div class="box warn" id="rp-dh" hidden><div class="box-title">Too much diffusion</div>
+            <p>The relative velocity drops below about 0.72 of its inlet value (de Haller limit): the blade boundary layers would
+              probably separate.</p></div>
+        </div>
+        <div class="legend" id="rp-legend-c">
+          <span><i style="background:var(--accent-2)"></i>Orange: high pressure; blue: low pressure</span>
+          <span><i style="background:var(--danger)"></i>Coriolis acceleration on the through-flow</span>
+          <span><i style="background:var(--ink-soft)"></i>Relative streamlines</span>
+        </div>
+        <div class="legend" id="rp-legend-t" style="display:none">
+          <span><i style="background:var(--accent)"></i>Absolute velocity c</span>
+          <span><i style="background:var(--accent-3)"></i>Relative velocity w</span>
+          <span><i style="background:var(--accent-2)"></i>Blade speed U</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== guide ===== -->
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" aria-selected="true"  data-panel="p-overview">Overview</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-theory">Theory</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-results">Key results</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-try">Try this</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-ex">Exercises</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-refs">References</button>
+    </div>
+
+    <!-- Overview -->
+    <div class="tab-panel show prose" id="p-overview">
+      <p>Seen from the ground, the flow through a rotor is unsteady: the blades sweep past every point. Seen from a frame that
+        rotates with the rotor at angular velocity $\Omega$, it is (ideally) steady, and the blades are fixed walls. The price is that
+        the equations gain two apparent accelerations: the <strong>centrifugal</strong> one, pushing outwards, and the
+        <strong>Coriolis</strong> one, acting sideways on anything that moves relative to the rotor.</p>
+      <p>Two consequences shape every turbomachine. If the flow enters without vorticity, then relative to the rotor it carries a
+        vorticity $-2\Omega$, so a <strong>relative eddy</strong> turns the other way in each passage, speeding the flow on one side and slowing it on the other.
+        And the energy equation in the rotating frame conserves <strong>rothalpy</strong>, which leads to Euler's turbine equation.</p>
+      <div class="keyparts">
+        <div class="keypart"><b>Rotating frame</b><p>Coriolis $-2\boldsymbol\Omega\times\mathbf{W}$ and centrifugal $-\boldsymbol\Omega\times(\boldsymbol\Omega\times\mathbf{r})$ accelerations appear.</p></div>
+        <div class="keypart"><b>Relative eddy</b><p>Irrotational absolute flow has relative vorticity $-2\Omega$.</p></div>
+        <div class="keypart"><b>Rothalpy</b><p>$I = h + W^2/2 - U^2/2$ is constant along a relative streamline.</p></div>
+        <div class="keypart"><b>Euler</b><p>$\Delta h_0 = U_2c_{\theta 2} - U_1c_{\theta 1}$: work comes from changing the swirl.</p></div>
+      </div>
+      <div class="box idea"><div class="box-title">The two parts</div>
+        <p><b>Rotating passage:</b> one passage of a radial impeller between two straight radial blades. The relative flow is computed
+          from $\nabla^2\psi = 2\Omega$ and coloured by pressure from rothalpy. Switch to the absolute frame to see the same particles while the rotor turns.</p>
+        <p><b>Velocity triangles:</b> one stage of an axial compressor rotor, with the axial direction downwards and the blades moving to the right.</p></div>
+    </div>
+
+    <!-- Theory -->
+    <div class="tab-panel prose" id="p-theory">
+      <h2>1. Equations in a rotating frame</h2>
+      <p>Let $\mathbf{W}$ be the velocity relative to a frame rotating at constant $\boldsymbol\Omega$, and $\mathbf{U} = \boldsymbol\Omega\times\mathbf{r}$ the
+        velocity of the frame at position $\mathbf{r}$; the absolute velocity is $\mathbf{c} = \mathbf{W} + \mathbf{U}$. The momentum equation for an inviscid fluid becomes</p>
+      $$\frac{D\mathbf{W}}{Dt} + 2\boldsymbol\Omega\times\mathbf{W} + \boldsymbol\Omega\times(\boldsymbol\Omega\times\mathbf{r}) = -\frac{1}{\rho}\nabla p$$
+      <p>with $\rho$ the density and $p$ the pressure. The Coriolis term $2\boldsymbol\Omega\times\mathbf{W}$ is perpendicular to the relative velocity: it does no work but
+        bends the flow. The centrifugal term can be written as $-\nabla(\Omega^2r^2/2)$, with $r$ the distance from the axis.</p>
+      <p>The ratio of the two accelerations that matter in a passage, Coriolis against convective, is the <strong>rotation number</strong>,
+        $Ro = \Omega b/\bar W$, with $b$ a passage width and $\bar W$ the mean relative velocity.</p>
+
+      <h2>2. Relative vorticity and the relative eddy</h2>
+      <p>The absolute and relative vorticities differ by the vorticity of solid-body rotation:</p>
+      $$\boldsymbol\omega_{abs} = \boldsymbol\omega_{rel} + 2\boldsymbol\Omega$$
+      <p>Flow entering a rotor from still surroundings is irrotational, and by Kelvin's theorem stays so, so $\boldsymbol\omega_{rel} = -2\boldsymbol\Omega$. In a
+        two-dimensional passage with stream function $\psi$ ($W_x = \partial\psi/\partial y$, $W_y = -\partial\psi/\partial x$),</p>
+      $$\nabla^2\psi = 2\Omega$$
+      <p>For a long straight radial passage of width $b$ this gives, across the passage ($y = 0$ on the pressure side),</p>
+      $$W(y) = \bar W + \Omega\,(2y - b)$$
+      <p>so the flow is faster on the suction side and slower on the pressure side by $\Omega b$ each. When $Ro &gt; 1$ the flow on the pressure side reverses.
+        This is the origin of the <strong>slip</strong> in centrifugal compressors: the flow leaves the impeller with less swirl than the blade angle suggests.</p>
+
+      <h2>3. Rothalpy</h2>
+      <p>For steady, adiabatic flow in the rotating frame, the energy equation gives that the <strong>rothalpy</strong></p>
+      $$I = h + \frac{W^2}{2} - \frac{U^2}{2} = h_0 - Uc_\theta$$
+      <p>is constant along a relative streamline, with $h$ the static enthalpy, $h_0 = h + c^2/2$ the absolute stagnation enthalpy and $c_\theta$ the swirl
+        (tangential) component of the absolute velocity. For an incompressible fluid with uniform $I$, the pressure follows</p>
+      $$\frac{p}{\rho} = \text{const} - \frac{W^2}{2} + \frac{\Omega^2r^2}{2}$$
+      <p>which is how the simulator colours the passage: the static pressure rises with radius (centrifugal pumping) and is higher on the slow pressure side.</p>
+
+      <h2>4. Euler's turbomachinery equation</h2>
+      <p>Since $I = h_0 - Uc_\theta$ is the same at the rotor inlet (1) and exit (2),</p>
+      $$\Delta h_0 = h_{0,2} - h_{0,1} = U_2c_{\theta 2} - U_1c_{\theta 1}$$
+      <p>The work per unit mass equals the change of $Uc_\theta$, the angular momentum per unit mass times $\Omega$. It holds for viscous flow too, since it is just
+        the torque on the rotor times $\Omega$.</p>
+
+      <h2>5. Velocity triangles of an axial stage</h2>
+      <p>In an axial machine $U_1 = U_2 = U$. With the axial velocity $c_x$, absolute angles $\alpha$ and relative angles $\beta$ measured from the axial direction
+        (positive in the direction of rotation):</p>
+      $$c_\theta = c_x\tan\alpha, \qquad w_\theta = c_x\tan\beta, \qquad c_\theta = w_\theta + U$$
+      $$\Delta h_0 = U(c_{\theta 2} - c_{\theta 1}) = U\,c_x(\tan\beta_2 - \tan\beta_1)$$
+      <p>Two non-dimensional numbers describe the stage: the flow coefficient $\phi = c_x/U$ and the work coefficient $\psi = \Delta h_0/U^2$. The
+        <strong>degree of reaction</strong> is the share of the static enthalpy rise done in the rotor:</p>
+      $$R = \frac{h_2 - h_1}{h_{0,3} - h_{0,1}} = \frac{(w_1^2 - w_2^2)/2}{\Delta h_0}$$
+      <p>where the numerator follows from constant rothalpy at constant $U$. The de Haller ratio $w_2/w_1$ measures how much the rotor slows the relative flow; below about 0.72, separation is likely.</p>
+    </div>
+
+    <!-- Key results -->
+    <div class="tab-panel prose" id="p-results">
+      <div class="box result"><div class="box-title">Rotating frame</div>
+        <p>$\dfrac{D\mathbf{W}}{Dt} = -\dfrac{\nabla p}{\rho} - 2\boldsymbol\Omega\times\mathbf{W} - \boldsymbol\Omega\times(\boldsymbol\Omega\times\mathbf{r})$; $Ro = \Omega b/\bar W$.</p></div>
+      <div class="box result"><div class="box-title">Relative eddy</div>
+        <p>$\boldsymbol\omega_{rel} = \boldsymbol\omega_{abs} - 2\boldsymbol\Omega$; in a long radial passage $W = \bar W \pm \Omega b$ on the suction and pressure sides.</p></div>
+      <div class="box result"><div class="box-title">Rothalpy</div>
+        <p>$I = h + W^2/2 - U^2/2 = h_0 - Uc_\theta$, constant along a relative streamline (steady, adiabatic, rotating frame).</p></div>
+      <div class="box result"><div class="box-title">Euler</div>
+        <p>$\Delta h_0 = U_2c_{\theta 2} - U_1c_{\theta 1}$; axial stage: $\psi = 1 - \phi(\tan\alpha_1 - \tan\beta_2)$.</p></div>
+      <div class="box warn"><div class="box-title">Assumptions</div>
+        <p>Steady in the rotating frame, inviscid passage model (no boundary layers, no tip leakage), straight radial blades in the passage model, constant axial velocity in the triangles.</p></div>
+    </div>
+
+    <!-- Try this -->
+    <div class="tab-panel prose" id="p-try">
+      <ol>
+        <li><b>No rotation.</b> Set Ro = 0: the flow is uniform, the pressure is uniform, and the two walls see the same velocity.</li>
+        <li><b>The relative eddy.</b> Raise Ro: the suction side speeds up, the pressure side slows down, and a pressure difference across the passage appears; this is the blade loading.</li>
+        <li><b>Reverse flow.</b> Keep raising Ro: around Ro ≈ 1 a recirculation bubble forms on the pressure side.</li>
+        <li><b>Two frames.</b> Switch to the absolute frame: the same particles, now with the rotor spinning around them.</li>
+        <li><b>Euler.</b> In the triangles, lower φ (less axial velocity, same blades): the work per unit mass rises, but so does the diffusion of the relative flow, until the de Haller warning appears.</li>
+        <li><b>Reaction.</b> Change the inlet swirl α<sub>1</sub>: more pre-swirl lowers the work and changes how the pressure rise is split between rotor and stator.</li>
+      </ol>
+    </div>
+
+    <div class="tab-panel prose" id="p-ex">
+      <div class="exercises" data-set="rotating"></div>
+    </div>
+
+    <div class="tab-panel" id="p-refs">
+      <ul class="refs">
+        <li>E. M. Greitzer, C. S. Tan and M. B. Graf, <em>Internal Flow: Concepts and Applications</em>, Cambridge University Press, Chapter 7: flow in rotating passages, the rotating frame equations, rothalpy, relative vorticity and the relative eddy.</li>
+        <li>S. L. Dixon and C. A. Hall, <em>Fluid Mechanics and Thermodynamics of Turbomachinery</em>, Butterworth-Heinemann: velocity triangles, Euler's equation, flow and work coefficients, degree of reaction and the de Haller criterion.</li>
+        <li>Content based on the course Internal Flows (AE4261) followed at Delft University of Technology. Figures and interactive tools are original and computed from the equations above.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager"></nav>
+  </main>
+</div>
+
+<footer><div class="inner">
+  <p>Interactive Fluid Mechanics · a personal project by Álvaro San Román Benítez.</p>
+  <p>Not affiliated with or endorsed by any university.</p>
+</div></footer>
+
+<script src="../assets/js/common.js"></script>
+<script src="../assets/js/lessons.js"></script>
+<script src="../assets/js/exercises/engine.js"></script>
+<script src="../assets/js/exercises/rotating.js"></script>
+<script src="../assets/js/rotating.js"></script>
+</body>
+</html>

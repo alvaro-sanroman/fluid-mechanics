@@ -41,8 +41,8 @@ const COURSES = [
     blurb: 'Vorticity, rotating passages and losses in machines.',
     lessons: [
       { n: 19, title: 'Vorticity & circulation', desc: 'Vortex lines, tubes and how vorticity changes.', art: 'vortex', href: 'internal/vorticity.html' },
-      { n: 20, guide: true, title: 'Secondary flows', desc: 'Bends, horseshoe vortices and blade rows.', art: 'bend' },
-      { n: 21, title: 'Flow in rotating passages', desc: 'Coriolis, rothalpy and the rotating frame.', art: 'rotor' },
+      { n: 20, title: 'Secondary flows', desc: 'Bends, horseshoe vortices and blade rows.', art: 'bend', href: 'internal/secondary-flows.html' },
+      { n: 21, title: 'Flow in rotating passages', desc: 'Coriolis, rothalpy and the rotating frame.', art: 'rotor', href: 'internal/rotating-passages.html' },
       { n: 22, guide: true, title: 'Loss & entropy', desc: 'Measuring loss in non-uniform flows.', art: 'loss' },
       { n: 23, guide: true, title: 'Mixing', desc: 'Mixing of streams and averaging for a purpose.', art: 'mix' },
     ] },

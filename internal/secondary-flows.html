@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Secondary flows · Interactive Fluid Mechanics</title>
+<meta name="description" content="Interactive lesson: secondary flow in a bend. Endwall boundary layers turned by a bend produce streamwise vorticity (Squire–Winter) and a pair of passage vortices; overturning, underturning and the horseshoe vortex.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="../assets/css/style.css">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+</head>
+<body data-lesson="20" data-root="../">
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="6" fill="none" stroke="currentColor" stroke-width="2"/>
+        <path d="M2 9 C 10 9 11 4 16 4 S 22 9 30 9 M2 23 C 10 23 11 28 16 28 S 22 23 30 23" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/></svg>
+      <span class="full">Interactive Fluid Mechanics</span>
+    </a>
+    <nav>
+      <a href="../index.html#aero1">Aerodynamics I</a>
+      <a href="../index.html#aero2">Aerodynamics II</a>
+      <a href="../index.html#viscous">Viscous Flows</a>
+      <a href="../index.html#internal">Internal Flows</a>
+      <a href="../index.html#design">Aircraft Design</a>
+      <a href="../about.html">About</a>
+    </nav>
+    <button class="menu-btn" type="button">☰ Lessons</button>
+    <button class="theme-btn" type="button">☾ Dark</button>
+  </div>
+</header>
+
+<div class="app">
+  <aside class="sidebar" id="sidebar"></aside>
+
+  <main class="lesson-main">
+    <div class="lesson-head">
+      <div>
+        <div class="meta">Internal Flows · Lesson 20</div>
+        <h1>Secondary flows</h1>
+        <p class="sub">Turn a flow that is not uniform and it does not just turn: the slow fluid near the walls is swept sideways,
+          and the cross-section fills with a pair of counter-rotating vortices. Change the turning angle and the boundary layers
+          entering a bend, and see where these passage vortices come from and how strong they are.</p>
+      </div>
+    </div>
+
+    <!-- ===== interactive stage ===== -->
+    <section class="stage-wrap" aria-label="Secondary flow explorer">
+      <div>
+        <div class="stage">
+          <canvas id="sf-flow" aria-label="Cross-section of a bend with the secondary flow, or top view of the bend"></canvas>
+          <div class="telemetry">
+            <div class="chip"><div class="lab">Peak streamwise vorticity <span style="text-transform:none">|ω<sub>s</sub>|H/U</span></div><div class="val" id="sf-ws">—</div></div>
+            <div class="chip"><div class="lab">Vortex circulation <span style="text-transform:none">Γ/(UH)</span></div><div class="val" id="sf-g">—</div></div>
+            <div class="chip"><div class="lab">Max. secondary velocity <span style="text-transform:none">/U</span></div><div class="val" id="sf-v">—</div></div>
+            <div class="chip"><div class="lab">Inward flow at the endwall <span style="text-transform:none">(z = 0.05H) /U</span></div><div class="val" id="sf-over">—</div></div>
+            <div class="chip"><div class="lab">Outward flow above the layer <span style="text-transform:none">/U</span></div><div class="val" id="sf-under">—</div></div>
+            <div class="chip"><div class="lab">Vortex centre <span style="text-transform:none">z/H</span></div><div class="val" id="sf-zc">—</div></div>
+          </div>
+        </div>
+        <div class="subplot">
+          <canvas id="sf-plot" aria-label="Streamwise and secondary velocity across the span"></canvas>
+          <div class="cap">Across the span at mid-width: the inlet streamwise velocity u(z) (blue) with a boundary layer on each endwall,
+            and the radial secondary velocity v<sub>r</sub> (red, scaled to fit). Next to the endwalls the flow goes inwards; just above the
+            boundary layers it comes back outwards.</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>Bend</h3>
+        <div class="control">
+          <label for="sf-eps"><span>Turning angle ε</span> <output id="sf-eps-out">30°</output></label>
+          <input id="sf-eps" type="range" min="0" max="90" step="1" value="30">
+        </div>
+        <div class="control">
+          <label for="sf-ar"><span>Width / span W/H</span> <output id="sf-ar-out">1.50</output></label>
+          <input id="sf-ar" type="range" min="0.6" max="3" step="0.05" value="1.5">
+        </div>
+        <h3 style="margin-top:12px">Inlet boundary layers</h3>
+        <div class="control">
+          <label for="sf-d"><span>Thickness δ/H on each endwall</span> <output id="sf-d-out">0.25</output></label>
+          <input id="sf-d" type="range" min="0.05" max="0.5" step="0.01" value="0.25">
+        </div>
+        <h3 style="margin-top:12px">View</h3>
+        <div class="btn-row">
+          <button class="btn on" data-view="cross">Cross-section</button>
+          <button class="btn" data-view="top">Top view</button>
+        </div>
+        <div class="btn-row" style="margin-top:12px"><button class="btn on" id="sf-particles">Particles</button></div>
+        <div class="box warn" id="sf-big" hidden><div class="box-title">Large turning</div>
+          <p>The Squire–Winter result is a small-turning, inviscid estimate. Beyond about 30° it still shows the right pattern, but it overpredicts the
+            secondary velocities: in real bends viscosity and the nonlinear interaction of the vortices with the core limit them.</p></div>
+        <div class="legend">
+          <span><i style="background:var(--danger)"></i>Secondary velocity in the cross-section</span>
+          <span><i style="background:var(--ink-soft)"></i>Secondary streamlines (passage vortices)</span>
+          <span><i style="background:var(--accent)"></i>Blue shading: slower streamwise flow</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== guide ===== -->
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" aria-selected="true"  data-panel="p-overview">Overview</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-theory">Theory</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-results">Key results</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-try">Try this</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-ex">Exercises</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-refs">References</button>
+    </div>
+
+    <!-- Overview -->
+    <div class="tab-panel show prose" id="p-overview">
+      <p>To turn a flow, a pressure gradient across the streamlines must provide the centripetal force: the pressure is higher on the
+        outside of a bend than on the inside. That gradient is set by the fast core flow, and it acts on all the fluid. The slow fluid
+        in the boundary layers on the endwalls feels the same push inwards but has less momentum, so it turns more sharply and is swept
+        towards the inside of the bend. To replace it, the core fluid drifts outwards. The result is a flow in the cross-section, the
+        <strong>secondary flow</strong>, organised as a pair of counter-rotating <strong>passage vortices</strong>.</p>
+      <p>The same mechanism acts in pipe bends, intake ducts, the passages between turbine and compressor blades, and the rivers that
+        carve the inner banks of meanders. In turbomachines it carries low-energy fluid around the passage and is a main source of loss.</p>
+      <div class="keyparts">
+        <div class="keypart"><b>Cause</b><p>A non-uniform flow (shear, vorticity normal to the flow) turned by a pressure gradient.</p></div>
+        <div class="keypart"><b>Vorticity view</b><p>Turning tilts the normal vorticity of the shear into streamwise vorticity: $\omega_s = -2\varepsilon\,du/dz$.</p></div>
+        <div class="keypart"><b>Result</b><p>Overturning next to the endwalls, underturning just above them, and two passage vortices.</p></div>
+        <div class="keypart"><b>Other cases</b><p>The horseshoe vortex where a boundary layer meets a strut or a blade.</p></div>
+      </div>
+      <div class="box idea"><div class="box-title">The two views</div>
+        <p><b>Cross-section:</b> the exit section of a rectangular bend, inner wall on the left. Red arrows show the secondary velocity,
+          grey lines the secondary streamlines. <b>Top view:</b> fluid lines at midspan (blue) follow the bend; those next to the endwall
+          (orange) are bent further towards the inner wall.</p></div>
+    </div>
+
+    <!-- Theory -->
+    <div class="tab-panel prose" id="p-theory">
+      <h2>1. A simple force balance</h2>
+      <p>For flow along a curved streamline of radius $R$, the pressure gradient normal to it balances the centripetal acceleration:</p>
+      $$\frac{\partial p}{\partial n} = \frac{\rho V^2}{R}$$
+      <p>with $p$ the pressure, $\rho$ the density, $V$ the local speed and $n$ the direction away from the centre of curvature. In a thin boundary
+        layer the pressure across it is the same as in the free stream, so a fluid particle moving at $u &lt; U$ (with $U$ the core speed) can only
+        satisfy the balance on a tighter radius:</p>
+      $$R_{BL} = R\left(\frac{u}{U}\right)^2$$
+      <p>The slow fluid therefore turns more than the core: it is <strong>overturned</strong> towards the inside of the bend.</p>
+
+      <h2>2. The vorticity view: Squire–Winter</h2>
+      <p>A shear flow $u(z)$ across the span carries vorticity $\omega_n = du/dz$ normal to the flow and parallel to the endwalls. When the flow
+        is turned through an angle $\varepsilon$, the vortex lines, which move with the fluid, are tilted and stretched unequally, and part of the
+        normal vorticity is turned into <strong>streamwise vorticity</strong> $\omega_s$. For an inviscid flow and a small turning angle, Squire and Winter found</p>
+      $$\omega_s = -2\varepsilon\,\omega_n = -2\varepsilon\frac{du}{dz}$$
+      <p>with $\varepsilon$ in radians. Since $du/dz$ has opposite signs on the two endwalls, so does $\omega_s$: the two passage vortices turn in opposite directions.</p>
+
+      <h2>3. The secondary flow in the cross-section</h2>
+      <p>In the exit cross-section (coordinates $r$ across the bend and $z$ across the span), the secondary velocities can be written with a stream
+        function $\psi$ ($v_r = \partial\psi/\partial z$, $v_z = -\partial\psi/\partial r$). Their streamwise vorticity is $\omega_s$, so</p>
+      $$\nabla^2\psi = -\omega_s, \qquad \psi = 0 \text{ on the walls}$$
+      <p>which the simulator solves on a grid. The circulation of each passage vortex follows directly from the vorticity in half of the section:</p>
+      $$\Gamma = \iint\omega_s\,dA = -2\varepsilon W\int_0^{H/2}\frac{du}{dz}\,dz = -2\varepsilon\,UW$$
+      <p>with $W$ the width of the bend and $H$ its span. It depends only on the turning and the velocity jump across the boundary layer, not on the layer's shape.</p>
+
+      <h2>4. Larger turning and blade rows</h2>
+      <p>Hawthorne extended the analysis to finite turning; for larger angles the secondary vorticity grows faster than linearly and the vortices
+        lift off the endwall. In a blade row the passage between two blades is a bend: the endwall boundary layer is overturned towards the suction
+        side of the blade, rolls up into a passage vortex, and adds to the loss and to the deviation of the exit flow angle.</p>
+
+      <h2>5. The horseshoe vortex</h2>
+      <p>When a boundary layer meets an obstacle standing on the wall (a strut, a blade leading edge, a bridge pier), the stagnation pressure in the
+        layer is lower near the wall. The pressure rise on the obstacle's leading edge therefore pushes fluid down and back, and the boundary layer
+        rolls up into a vortex that wraps around the obstacle like a horseshoe. It is the same tilting of normal vorticity, this time by the flow going round the obstacle.</p>
+    </div>
+
+    <!-- Key results -->
+    <div class="tab-panel prose" id="p-results">
+      <div class="box result"><div class="box-title">Force balance</div>
+        <p>$\partial p/\partial n = \rho V^2/R$; slow fluid turns on a tighter radius $R(u/U)^2$.</p></div>
+      <div class="box result"><div class="box-title">Squire–Winter</div>
+        <p>$\omega_s = -2\varepsilon\,du/dz$ for small turning $\varepsilon$ (radians), inviscid.</p></div>
+      <div class="box result"><div class="box-title">Passage vortex</div>
+        <p>$|\Gamma| = 2\varepsilon UW$ per vortex; overturning near the endwall, underturning just outside the layer.</p></div>
+      <div class="box warn"><div class="box-title">Assumptions</div>
+        <p>Inviscid, small turning (linear in $\varepsilon$), thin boundary layers that keep their shape through the bend. The simulator solves the
+          secondary flow only in the exit section; the top view uses that solution to estimate the drift of the fluid along the bend.</p></div>
+    </div>
+
+    <!-- Try this -->
+    <div class="tab-panel prose" id="p-try">
+      <ol>
+        <li><b>No turning, no vortices.</b> Set ε = 0: the boundary layers are still there, but there is no secondary flow.</li>
+        <li><b>Linear in ε.</b> Double the turning angle: the circulation and the secondary velocities double.</li>
+        <li><b>Thin layers.</b> Make δ/H small: the vorticity per unit area becomes larger, but the circulation stays 2εW/H, and the vortices sit closer to the endwalls.</li>
+        <li><b>Top view.</b> Switch views: the orange lines next to the endwall end up on the inner wall, while the blue midspan lines follow the bend.</li>
+        <li><b>Wide or narrow.</b> Change W/H: in a wide bend the vortices stay near the endwalls; in a narrow one they fill the whole section.</li>
+      </ol>
+    </div>
+
+    <div class="tab-panel prose" id="p-ex">
+      <div class="exercises" data-set="secondary"></div>
+    </div>
+
+    <div class="tab-panel" id="p-refs">
+      <ul class="refs">
+        <li>E. M. Greitzer, C. S. Tan and M. B. Graf, <em>Internal Flow: Concepts and Applications</em>, Cambridge University Press, the chapter on the generation of streamwise vorticity and three-dimensional flow: secondary flow in bends (Squire–Winter, Hawthorne), passage vortices in blade rows and the horseshoe vortex.</li>
+        <li>Content based on the course Internal Flows (AE4261) followed at Delft University of Technology. Figures and interactive tools are original and computed from the equations above.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager"></nav>
+  </main>
+</div>
+
+<footer><div class="inner">
+  <p>Interactive Fluid Mechanics · a personal project by Álvaro San Román Benítez.</p>
+  <p>Not affiliated with or endorsed by any university.</p>
+</div></footer>
+
+<script src="../assets/js/common.js"></script>
+<script src="../assets/js/lessons.js"></script>
+<script src="../assets/js/exercises/engine.js"></script>
+<script src="../assets/js/exercises/secondary.js"></script>
+<script src="../assets/js/secondary.js"></script>
+</body>
+</html>
