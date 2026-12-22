@@ -49,7 +49,7 @@ const COURSES = [
   { id: 'design', title: 'Advanced Aircraft Design', code: 'AE4240', short: 'Design',
     blurb: 'Aerodynamic design of wings, high-lift systems and intakes.',
     lessons: [
-      { n: 24, title: 'Airfoil pressure distributions', desc: 'How the shape of an airfoil sets its pressure distribution.', art: 'cpArrows' },
+      { n: 24, title: 'Airfoil pressure distributions', desc: 'How the shape of an airfoil sets its pressure distribution.', art: 'cpArrows', href: 'design/pressure-distributions.html' },
       { n: 25, guide: true, title: 'Reynolds number effects', desc: 'Why model tests and real aircraft do not match.', art: 'reynolds' },
       { n: 26, guide: true, title: 'Low-speed & high-speed stall', desc: 'Trailing-edge, leading-edge and shock-induced stall.', art: 'stall' },
       { n: 27, title: 'High-lift devices', desc: 'Flaps and slats, and what they do to the lift curve.', art: 'highlift' },

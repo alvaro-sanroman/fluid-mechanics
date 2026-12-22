@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Airfoil pressure distributions · Interactive Fluid Mechanics</title>
+<meta name="description" content="Interactive lesson: how thickness, leading-edge radius, position of maximum thickness and camber shape an airfoil pressure distribution (suction peak, favourable run, pressure recovery).">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="../assets/css/style.css">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+</head>
+<body data-lesson="24" data-root="../">
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="6" fill="none" stroke="currentColor" stroke-width="2"/>
+        <path d="M2 9 C 10 9 11 4 16 4 S 22 9 30 9 M2 23 C 10 23 11 28 16 28 S 22 23 30 23" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/></svg>
+      <span class="full">Interactive Fluid Mechanics</span>
+    </a>
+    <nav>
+      <a href="../index.html#aero1">Aerodynamics I</a>
+      <a href="../index.html#aero2">Aerodynamics II</a>
+      <a href="../index.html#viscous">Viscous Flows</a>
+      <a href="../index.html#internal">Internal Flows</a>
+      <a href="../index.html#design">Aircraft Design</a>
+      <a href="../about.html">About</a>
+    </nav>
+    <button class="menu-btn" type="button">☰ Lessons</button>
+    <button class="theme-btn" type="button">☾ Dark</button>
+  </div>
+</header>
+
+<div class="app">
+  <aside class="sidebar" id="sidebar"></aside>
+
+  <main class="lesson-main">
+    <div class="lesson-head">
+      <div>
+        <div class="meta">Advanced Aircraft Design · Lesson 24</div>
+        <h1>Airfoil pressure distributions</h1>
+        <p class="sub">A designer does not start from the shape of an airfoil but from the pressure distribution it should have: where the
+          suction peak sits, how long the favourable gradient lasts, how gently the pressure recovers. Change thickness, nose radius,
+          the position of maximum thickness and camber, and see what each does to the pressures.</p>
+      </div>
+    </div>
+
+    <!-- ===== interactive stage ===== -->
+    <section class="stage-wrap" aria-label="Airfoil pressure distribution explorer">
+      <div>
+        <div class="stage">
+          <canvas id="pd-flow" aria-label="Airfoil with pressure arrows normal to the surface"></canvas>
+          <div class="telemetry">
+            <div class="chip"><div class="lab">Lift <span style="text-transform:none">c<sub>l</sub></span></div><div class="val" id="pd-cl">—</div></div>
+            <div class="chip"><div class="lab">Moment <span style="text-transform:none">c<sub>m,c/4</sub></span></div><div class="val" id="pd-cm">—</div></div>
+            <div class="chip"><div class="lab">Suction peak <span style="text-transform:none">C<sub>p,min</sub></span></div><div class="val" id="pd-cpmin">—</div></div>
+            <div class="chip"><div class="lab">Peak position <span style="text-transform:none">x/c</span></div><div class="val" id="pd-xmin">—</div></div>
+            <div class="chip"><div class="lab">Pressure recovery <span style="text-transform:none">C<sub>p,TE</sub> − C<sub>p,min</sub></span></div><div class="val" id="pd-rec">—</div></div>
+            <div class="chip"><div class="lab">Stagnation point <span style="text-transform:none">x/c</span></div><div class="val" id="pd-stag" style="font-size:1rem">—</div></div>
+          </div>
+        </div>
+        <div class="subplot">
+          <canvas id="pd-plot" aria-label="Pressure coefficient along the chord"></canvas>
+          <div class="cap">Pressure coefficient along the chord, negative upwards. Green: on the upper surface the pressure is still falling
+            (favourable gradient, the boundary layer is stable and can stay laminar); red: it rises again towards the trailing edge (adverse
+            gradient, the pressure recovery). Use <em>Hold as reference</em> to compare two designs.</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>Presets (modified NACA 4-digit)</h3>
+        <div class="btn-row">
+          <button class="btn" data-preset="12,30,6,0,40">0012</button>
+          <button class="btn" data-preset="12,30,6,2,40">2412</button>
+          <button class="btn" data-preset="12,30,6,4,40">4412</button>
+          <button class="btn" data-preset="6,30,3,0,40">0006-33 thin, sharp</button>
+          <button class="btn" data-preset="15,30,9,0,40">0015-93 blunt</button>
+          <button class="btn" data-preset="12,50,4,0,40">0012-45 aft thickness</button>
+          <button class="btn" data-preset="12,40,6,3,70">3712-64 aft camber</button>
+        </div>
+        <h3 style="margin-top:12px">Thickness</h3>
+        <div class="control">
+          <label for="pd-t"><span>Maximum thickness t/c</span> <output id="pd-t-out">12%</output></label>
+          <input id="pd-t" type="range" min="4" max="20" step="1" value="12">
+        </div>
+        <div class="control">
+          <label for="pd-xt"><span>Position of maximum thickness</span> <output id="pd-xt-out">30%</output></label>
+          <input id="pd-xt" type="range" min="20" max="60" step="1" value="30">
+        </div>
+        <div class="control">
+          <label for="pd-i"><span>Leading-edge radius index I (0 sharp, 6 normal, 9 blunt)</span> <output id="pd-i-out">6</output></label>
+          <input id="pd-i" type="range" min="1" max="9" step="1" value="6">
+        </div>
+        <h3 style="margin-top:12px">Camber and incidence</h3>
+        <div class="control">
+          <label for="pd-m"><span>Maximum camber</span> <output id="pd-m-out">2.0%</output></label>
+          <input id="pd-m" type="range" min="0" max="6" step="0.5" value="2">
+        </div>
+        <div class="control">
+          <label for="pd-p"><span>Camber position</span> <output id="pd-p-out">40%</output></label>
+          <input id="pd-p" type="range" min="15" max="75" step="1" value="40">
+        </div>
+        <div class="control">
+          <label for="pd-a"><span>Angle of attack α</span> <output id="pd-a-out">3.0°</output></label>
+          <input id="pd-a" type="range" min="-4" max="10" step="0.5" value="3">
+        </div>
+        <div class="btn-row" style="margin-top:12px">
+          <button class="btn" id="pd-hold">Hold as reference</button>
+          <button class="btn" id="pd-clear">Clear</button>
+          <button class="btn" id="pd-load">Show load ΔC<sub>p</sub></button>
+        </div>
+        <div class="legend">
+          <span><i style="background:var(--accent)"></i>Suction (C<sub>p</sub> &lt; 0), arrows pulling away from the surface</span>
+          <span><i style="background:var(--accent-2)"></i>Pressure (C<sub>p</sub> &gt; 0), arrows pushing on the surface</span>
+          <span><i style="background:var(--danger)"></i>Stagnation point</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== guide ===== -->
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" aria-selected="true"  data-panel="p-overview">Overview</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-theory">Theory</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-results">Key results</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-try">Try this</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-ex">Exercises</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-refs">References</button>
+    </div>
+
+    <!-- Overview -->
+    <div class="tab-panel show prose" id="p-overview">
+      <p>The lift of an airfoil is the area between its upper and lower pressure curves, but two airfoils with the same lift can behave
+        very differently. A sharp suction peak near the nose is followed by a steep pressure rise that the boundary layer may not survive;
+        a flat "roof-top" spreads the same lift over more of the chord and keeps the peak suction, and the highest local Mach number, low.</p>
+      <p>So an aerodynamic designer reads a pressure distribution like a map of trouble spots: where the flow is fastest (compressibility,
+        shocks), where the pressure gradient turns adverse (transition, separation) and how much recovery the boundary layer must climb
+        before the trailing edge.</p>
+      <div class="keyparts">
+        <div class="keypart"><b>Thickness</b><p>Raises the suction on both sides; its maximum position sets where the favourable gradient ends.</p></div>
+        <div class="keypart"><b>Nose radius</b><p>A small radius gives a sharp, high peak at incidence; a large one softens it.</p></div>
+        <div class="keypart"><b>Camber</b><p>Adds load without a peak; aft camber loads the rear and makes the pitching moment more negative.</p></div>
+        <div class="keypart"><b>Incidence</b><p>Adds a load concentrated at the nose: the leading-edge suction peak.</p></div>
+      </div>
+      <div class="box idea"><div class="box-title">How the simulator works</div>
+        <p>The shape is a NACA "modified 4-digit" section: you can set the thickness, the position of maximum thickness and the
+          leading-edge radius independently, plus a NACA 4-digit camber line. The pressures come from the vortex panel method of lesson 05
+          (160 panels), so they are inviscid: boundary layers, transition and separation are judged from the pressure gradients, not computed.</p></div>
+    </div>
+
+    <!-- Theory -->
+    <div class="tab-panel prose" id="p-theory">
+      <h2>1. Reading a pressure distribution</h2>
+      <p>The pressure coefficient $C_p = (p - p_\infty)/q_\infty$, with $p$ the local pressure, $p_\infty$ and $q_\infty$ the free-stream static
+        and dynamic pressures, relates to the local speed at the edge of the boundary layer $V$ through Bernoulli:</p>
+      $$C_p = 1 - \left(\frac{V}{V_\infty}\right)^2$$
+      <p>So $C_p = 1$ at the stagnation point, and the most negative value (the suction peak) marks the fastest flow. Ignoring the small
+        chordwise force, the section lift and the pitching moment about the leading edge are areas and moments of the load:</p>
+      $$c_l \approx \int_0^1 \left(C_{p,l} - C_{p,u}\right)d\frac{x}{c}, \qquad c_{m,LE} \approx -\int_0^1 \left(C_{p,l} - C_{p,u}\right)\frac{x}{c}\,d\frac{x}{c}$$
+      <p>with the subscripts $u$ and $l$ for the upper and lower surfaces and $c$ the chord.</p>
+
+      <h2>2. Thickness: symmetric suction and the gradients</h2>
+      <p>At zero lift, a symmetric section speeds the flow up on both sides, most where it is thickest. The thickness distribution sets
+        where the minimum pressure sits: moving the maximum thickness aft stretches the region of falling pressure (favourable gradient),
+        which keeps the boundary layer laminar for longer; this is the idea behind the NACA 6-series laminar sections. The price is a
+        steeper, shorter recovery behind it.</p>
+
+      <h2>3. Leading-edge radius and the suction peak</h2>
+      <p>At an angle of attack the stagnation point moves onto the lower surface and the flow must turn round the nose to reach the upper
+        surface. In thin-airfoil theory the load from incidence is $\propto (1 + \cos\theta)/\sin\theta$, infinite at the leading edge; a real
+        nose of radius $r$ rounds this into a finite peak whose height grows as the radius shrinks. A sharp nose gives a high, narrow peak
+        and an abrupt pressure rise behind it, the start of leading-edge stall; a blunt nose spreads it.</p>
+
+      <h2>4. Camber: load without a peak</h2>
+      <p>Camber adds lift through the shape of the mean line rather than through incidence. At the <strong>ideal angle of attack</strong>,
+        where the thin-airfoil coefficient $A_0 = 0$, the flow meets the nose smoothly and there is no leading-edge peak at all. Moving the
+        maximum camber aft loads the rear of the chord: more lift for a given angle, but a more negative pitching moment
+        ($c_{m,c/4}$), which the tail must trim.</p>
+
+      <h2>5. Pressure recovery and separation</h2>
+      <p>Behind the suction peak the pressure must rise back to about $C_p \approx 0.1$–$0.2$ at the trailing edge. A boundary layer climbing
+        this adverse gradient loses momentum; if the rise is too steep or too large, it separates. Designers therefore try to keep the
+        recovery gradual, or shape it deliberately so the boundary layer stays just on the edge of separation along the whole recovery
+        (Stratford-type recoveries), which gives the most lift for a given shape.</p>
+
+      <h2>6. Designing for high speed</h2>
+      <p>The suction peak is also the place where the local flow first becomes sonic (lesson 12). A flat roof-top with the same lift has a
+        lower $|C_{p,min}|$, so its critical Mach number is higher. Supercritical airfoils take this further: a flat upper surface with a
+        weak shock, and aft camber to recover the lift lost at the front.</p>
+    </div>
+
+    <!-- Key results -->
+    <div class="tab-panel prose" id="p-results">
+      <div class="box result"><div class="box-title">Pressure and speed</div>
+        <p>$C_p = 1 - (V/V_\infty)^2$; $C_p = 1$ at stagnation, suction peak = fastest flow.</p></div>
+      <div class="box result"><div class="box-title">Load</div>
+        <p>$c_l \approx \int(C_{p,l} - C_{p,u})\,dx/c$: lift is the area between the two curves.</p></div>
+      <div class="box result"><div class="box-title">Design levers</div>
+        <p>Thickness position sets the favourable run; nose radius sets the peak at incidence; aft camber adds load and nose-down moment.</p></div>
+      <div class="box warn"><div class="box-title">Assumptions</div>
+        <p>Inviscid, incompressible panel solution. Real pressure distributions are flattened near the trailing edge by the boundary layer,
+          and the suction peak collapses after separation; transition is judged from the sign of the gradient only.</p></div>
+    </div>
+
+    <!-- Try this -->
+    <div class="tab-panel prose" id="p-try">
+      <ol>
+        <li><b>Where does it peak?</b> Take the 0012 at α = 0, hold it as reference, then move the maximum thickness to 50%: the minimum
+          pressure moves aft and the green favourable region grows.</li>
+        <li><b>Sharp or blunt.</b> At α = 6°, compare the 0006-33 (sharp) with the 0015-93 (blunt): watch the height and width of the leading-edge peak.</li>
+        <li><b>Ideal angle.</b> Take the 4412 and lower α until the leading-edge peak disappears and the stagnation point sits right on the nose; the lift is still positive.</li>
+        <li><b>Aft camber.</b> Compare camber at 40% and at 70%: similar peak, more load on the rear, and a pitching moment that becomes clearly more negative.</li>
+        <li><b>Lift = area.</b> Turn on <em>Show load</em>: the shaded area between the curves is c<sub>l</sub>.</li>
+      </ol>
+    </div>
+
+    <div class="tab-panel prose" id="p-ex">
+      <div class="exercises" data-set="pressure-dist"></div>
+    </div>
+
+    <div class="tab-panel" id="p-refs">
+      <ul class="refs">
+        <li>I. H. Abbott and A. E. von Doenhoff, <em>Theory of Wing Sections</em>, Dover: the NACA airfoil families, including the modified 4-digit thickness distributions with variable leading-edge radius and position of maximum thickness, and the relation between shape and pressure distribution.</li>
+        <li>J. D. Anderson, <em>Fundamentals of Aerodynamics</em>, McGraw-Hill, Chapter 4: airfoil characteristics, pressure coefficient and thin-airfoil theory.</li>
+        <li>Content based on the course Advanced Aircraft Design (AE4240) of Delft University of Technology, studied independently. Figures and interactive tools are original; the pressures come from the panel method of lesson 05.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager"></nav>
+  </main>
+</div>
+
+<footer><div class="inner">
+  <p>Interactive Fluid Mechanics · a personal project by Álvaro San Román Benítez.</p>
+  <p>Not affiliated with or endorsed by any university.</p>
+</div></footer>
+
+<script src="../assets/js/common.js"></script>
+<script src="../assets/js/lessons.js"></script>
+<script src="../assets/js/exercises/engine.js"></script>
+<script src="../assets/js/airfoil-tools.js"></script>
+<script src="../assets/js/exercises/pressure-dist.js"></script>
+<script src="../assets/js/pressure-dist.js"></script>
+</body>
+</html>
