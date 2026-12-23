@@ -49,7 +49,7 @@
       if (cx + r < 0 && cx - r > W) continue;
       const fade = 1 - age / MAXAGE;
       ctx.strokeStyle = cssVar('--accent'); ctx.globalAlpha = 0.25 + 0.7 * fade;
-      ctx.beginPath(); ctx.arc(cx, sy, r, 0, 6.2832); ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx, sy, Math.max(0, r), 0, 6.2832); ctx.stroke();
     }
     ctx.globalAlpha = 1;
 

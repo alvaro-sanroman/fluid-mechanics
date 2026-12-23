@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reynolds number effects · Interactive Fluid Mechanics</title>
+<meta name="description" content="Interactive lesson: scale effects between a wind-tunnel model and the aircraft in flight: Reynolds number, transition, boundary-layer thickness, skin friction and profile drag.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="../assets/css/style.css">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+</head>
+<body data-lesson="25" data-root="../">
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="6" fill="none" stroke="currentColor" stroke-width="2"/>
+        <path d="M2 9 C 10 9 11 4 16 4 S 22 9 30 9 M2 23 C 10 23 11 28 16 28 S 22 23 30 23" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/></svg>
+      <span class="full">Interactive Fluid Mechanics</span>
+    </a>
+    <nav>
+      <a href="../index.html#aero1">Aerodynamics I</a>
+      <a href="../index.html#aero2">Aerodynamics II</a>
+      <a href="../index.html#viscous">Viscous Flows</a>
+      <a href="../index.html#internal">Internal Flows</a>
+      <a href="../index.html#design">Aircraft Design</a>
+      <a href="../about.html">About</a>
+    </nav>
+    <button class="menu-btn" type="button">☰ Lessons</button>
+    <button class="theme-btn" type="button">☾ Dark</button>
+  </div>
+</header>
+
+<div class="app">
+  <aside class="sidebar" id="sidebar"></aside>
+
+  <main class="lesson-main">
+    <div class="lesson-head">
+      <div>
+        <div class="meta">Advanced Aircraft Design · Lesson 25</div>
+        <h1>Reynolds number effects</h1>
+        <p class="sub">A wind-tunnel model is geometrically the same as the aircraft, but its boundary layer is not. Put a scale model in
+          a tunnel and the same airfoil in flight, and compare the Reynolds numbers, where transition happens, how thick the boundary
+          layer is and how much drag each one has.</p>
+      </div>
+    </div>
+
+    <!-- ===== interactive stage ===== -->
+    <section class="stage-wrap" aria-label="Reynolds number scale effects explorer">
+      <div>
+        <div class="stage">
+          <canvas id="re-flow" aria-label="The same airfoil as a wind-tunnel model and in flight, with their boundary layers"></canvas>
+          <div class="telemetry">
+            <div class="chip"><div class="lab">Re, flight</div><div class="val" id="re-ref">—</div></div>
+            <div class="chip"><div class="lab">Re, model</div><div class="val" id="re-rem">—</div></div>
+            <div class="chip"><div class="lab">Transition <span style="text-transform:none">x/c</span> model / flight</div><div class="val" id="re-xt">—</div></div>
+            <div class="chip"><div class="lab">Profile drag <span style="text-transform:none">c<sub>d</sub></span> ×10⁴ model / flight</div><div class="val" id="re-cd">—</div></div>
+            <div class="chip"><div class="lab">Mach model / flight</div><div class="val" id="re-mach">—</div></div>
+            <div class="chip"><div class="lab">Tunnel speed to match Re</div><div class="val" id="re-vm">—</div></div>
+          </div>
+          <div class="hint" id="re-atm" style="padding:0 14px 12px"></div>
+        </div>
+        <div class="subplot">
+          <canvas id="re-plot" aria-label="Profile drag against Reynolds number"></canvas>
+          <div class="cap">Profile drag of the section against chord Reynolds number, from flat-plate skin friction with a thickness form factor.
+            Dashed: fully laminar and fully turbulent; solid: with transition as set in the panel. The red dots are the model and the aircraft:
+            they sit on different parts of the curve.</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>Aircraft in flight</h3>
+        <div class="control"><label for="re-c"><span>Chord c</span> <output id="re-c-out">3.0 m</output></label>
+          <input id="re-c" type="range" min="0.5" max="8" step="0.1" value="3"></div>
+        <div class="control"><label for="re-v"><span>Flight speed V</span> <output id="re-v-out">200 m/s</output></label>
+          <input id="re-v" type="range" min="30" max="260" step="5" value="200"></div>
+        <div class="control"><label for="re-h"><span>Altitude (ISA)</span> <output id="re-h-out">10.0 km</output></label>
+          <input id="re-h" type="range" min="0" max="13000" step="500" value="10000"></div>
+        <h3 style="margin-top:12px">Wind-tunnel model</h3>
+        <div class="control"><label for="re-s"><span>Model scale</span> <output id="re-s-out">1 : 10</output></label>
+          <input id="re-s" type="range" min="2" max="50" step="1" value="10"></div>
+        <div class="control"><label for="re-vt"><span>Tunnel speed</span> <output id="re-vt-out">70 m/s</output></label>
+          <input id="re-vt" type="range" min="10" max="250" step="5" value="70"></div>
+        <div class="control"><label for="re-pt"><span>Tunnel pressure</span> <output id="re-pt-out">1.0 atm</output></label>
+          <input id="re-pt" type="range" min="1" max="5" step="0.5" value="1"></div>
+        <h3 style="margin-top:12px">Section and transition</h3>
+        <div class="control"><label for="re-t"><span>Thickness t/c</span> <output id="re-t-out">12%</output></label>
+          <input id="re-t" type="range" min="6" max="20" step="1" value="12"></div>
+        <div class="btn-row">
+          <button class="btn on" data-tr="free">Free transition</button>
+          <button class="btn" data-tr="trip">Trip strip</button>
+          <button class="btn" data-tr="turb">All turbulent</button>
+        </div>
+        <div class="control" id="re-rt-box"><label for="re-rt"><span>Transition Reynolds number Re<sub>x,tr</sub></span> <output id="re-rt-out">0.50 million</output></label>
+          <input id="re-rt" type="range" min="5.3" max="6.8" step="0.05" value="5.69897"></div>
+        <div class="control" id="re-trip-box" style="display:none"><label for="re-trip"><span>Trip position x/c</span> <output id="re-trip-out">5%</output></label>
+          <input id="re-trip" type="range" min="1" max="50" step="1" value="5"></div>
+        <div class="legend">
+          <span><i style="background:var(--accent)"></i>Laminar boundary layer</span>
+          <span><i style="background:var(--accent-2)"></i>Turbulent boundary layer</span>
+          <span><i style="background:var(--danger)"></i>Transition point</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== guide ===== -->
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" aria-selected="true"  data-panel="p-overview">Overview</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-theory">Theory</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-results">Key results</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-try">Try this</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-ex">Exercises</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-refs">References</button>
+    </div>
+
+    <!-- Overview -->
+    <div class="tab-panel show prose" id="p-overview">
+      <p>Two flows around geometrically similar bodies are dynamically similar only if their dimensionless numbers match. For an airliner
+        the important ones are the Mach number $M = V/a$ and the <strong>Reynolds number</strong> $Re = \rho Vc/\mu$, the ratio of inertial to viscous
+        forces, with $\rho$ the density, $V$ the speed, $c$ the chord and $\mu$ the dynamic viscosity. A model at 1:10 scale in an ordinary tunnel can match
+        the Mach number, but its Reynolds number is typically 10 to 50 times lower than in flight.</p>
+      <p>That changes the boundary layer, and with it almost everything that depends on viscosity: where transition happens, how thick the
+        layer is at the trailing edge, the skin-friction drag, the maximum lift and the onset of separation and buffet. Correcting model results
+        to flight Reynolds numbers is one of the main jobs of a wind-tunnel engineer.</p>
+      <div class="keyparts">
+        <div class="keypart"><b>Transition</b><p>Happens at a roughly fixed $Re_x$, so at low $Re$ it moves aft: the model has much more laminar flow.</p></div>
+        <div class="keypart"><b>Friction</b><p>$C_f$ falls with $Re$; at low $Re$ it depends strongly on how much of the surface is laminar.</p></div>
+        <div class="keypart"><b>Thickness</b><p>$\delta/c$ shrinks as $Re$ grows: the model's boundary layer is relatively thicker.</p></div>
+        <div class="keypart"><b>Fixes</b><p>Trip strips, pressurised or cryogenic tunnels, and corrections based on theory and CFD.</p></div>
+      </div>
+      <div class="box idea"><div class="box-title">How the simulator works</div>
+        <p>The flow conditions come from the ISA atmosphere with Sutherland's law for viscosity. The drag uses flat-plate skin friction
+          (laminar Blasius and turbulent Schlichting, combined at the transition point) times a thickness form factor, and the boundary-layer
+          thicknesses use the flat-plate laws. It is the standard first estimate of scale effects; it ignores the pressure gradients of the real
+          section, so absolute numbers are approximate, but the trends are right.</p></div>
+    </div>
+
+    <!-- Theory -->
+    <div class="tab-panel prose" id="p-theory">
+      <h2>1. Similarity</h2>
+      <p>For a body of given shape at a given angle of attack, the force coefficients depend only on the dimensionless groups of the flow:</p>
+      $$c_l,\ c_d,\ c_m = f\left(M,\ Re\right), \qquad M = \frac{V}{a}, \qquad Re = \frac{\rho Vc}{\mu}$$
+      <p>with $a$ the speed of sound. Matching both at model scale $1:s$ in a tunnel with air at the same temperature would need $V$ equal to flight speed
+        (for $M$) and $\rho$ raised by the factor $s$ (for $Re$): pressurised tunnels go part of the way; cryogenic tunnels (cold nitrogen) lower $\mu$ and $a$ and raise $\rho$ to close the gap.</p>
+
+      <h2>2. Transition</h2>
+      <p>On a flat plate with a quiet free stream the laminar boundary layer becomes turbulent at a local Reynolds number of order</p>
+      $$Re_{x,tr} = \frac{\rho Vx_{tr}}{\mu} \approx 5 \times 10^5\ \text{to}\ 3 \times 10^6$$
+      <p>depending on the free-stream turbulence, surface roughness and pressure gradient. So the transition point, as a fraction of the chord, is roughly</p>
+      $$\frac{x_{tr}}{c} = \frac{Re_{x,tr}}{Re_c}$$
+      <p>At flight Reynolds numbers of tens of millions it sits near the leading edge; on a small model it can be halfway along the chord or beyond.</p>
+
+      <h2>3. Skin friction and profile drag</h2>
+      <p>The average skin-friction coefficient of a flat plate of length $c$ is</p>
+      $$C_{f,lam} = \frac{1.328}{\sqrt{Re_c}}, \qquad C_{f,turb} = \frac{0.455}{(\log_{10}Re_c)^{2.58}}$$
+      <p>(laminar from Blasius, turbulent from Prandtl–Schlichting). With transition at $x_{tr}$, a common estimate treats the turbulent part as starting at the leading edge and removes the turbulent friction it would have had before $x_{tr}$, replacing it with the laminar value:</p>
+      $$C_f = C_{f,turb}(Re_c) - \frac{x_{tr}}{c}\left[C_{f,turb}(Re_{x,tr}) - C_{f,lam}(Re_{x,tr})\right]$$
+      <p>The profile drag of a section, friction plus the pressure drag caused by the boundary layer, is then estimated with a form factor that grows with the thickness ratio $t/c$:</p>
+      $$c_d \approx 2C_f\left[1 + 2\frac{t}{c} + 60\left(\frac{t}{c}\right)^4\right]$$
+      <p>The factor 2 counts both surfaces.</p>
+
+      <h2>4. Boundary-layer thickness</h2>
+      $$\frac{\delta_{lam}}{x} = \frac{5.0}{\sqrt{Re_x}}, \qquad \frac{\delta_{turb}}{x} = \frac{0.37}{Re_x^{1/5}}$$
+      <p>so the trailing-edge thickness relative to the chord falls as $Re^{-1/2}$ (laminar) or $Re^{-1/5}$ (turbulent). A relatively thick boundary layer
+        on the model decambers the section near the trailing edge, reduces lift and changes the pitching moment and the shock position on a transonic wing.</p>
+
+      <h2>5. Effects that matter in design</h2>
+      <ul>
+        <li><b>Drag:</b> the model has more laminar flow (less friction) but higher friction coefficients overall: the two effects do not cancel, and the model drag must be corrected.</li>
+        <li><b>Maximum lift:</b> usually rises with $Re$, because a thinner, more energetic boundary layer resists the adverse gradient better; leading-edge stall at low $Re$ is often caused by a laminar separation bubble.</li>
+        <li><b>Transonic flow:</b> the shock position and the onset of shock-induced separation depend on the boundary layer, so buffet boundaries measured at low $Re$ are conservative or misleading.</li>
+        <li><b>Trip strips:</b> a narrow band of roughness near the leading edge forces transition on the model at about the position expected in flight, so that at least the laminar/turbulent split matches.</li>
+      </ul>
+    </div>
+
+    <!-- Key results -->
+    <div class="tab-panel prose" id="p-results">
+      <div class="box result"><div class="box-title">Reynolds number</div>
+        <p>$Re = \rho Vc/\mu$; a 1:$s$ model at the same speed and conditions has $Re$ smaller by $s$.</p></div>
+      <div class="box result"><div class="box-title">Transition</div>
+        <p>$x_{tr}/c \approx Re_{x,tr}/Re_c$ with $Re_{x,tr} \sim 5 \times 10^5$–$3 \times 10^6$.</p></div>
+      <div class="box result"><div class="box-title">Friction</div>
+        <p>$C_{f,lam} = 1.328/\sqrt{Re}$, $C_{f,turb} = 0.455/(\log_{10}Re)^{2.58}$; $c_d \approx 2C_f(1 + 2t/c + 60(t/c)^4)$.</p></div>
+      <div class="box warn"><div class="box-title">Assumptions</div>
+        <p>Flat-plate laws without pressure gradient, a sharp transition point, incompressible friction (compressibility lowers $C_f$ a little at high Mach), no laminar separation bubbles. Good for trends and first estimates.</p></div>
+    </div>
+
+    <!-- Try this -->
+    <div class="tab-panel prose" id="p-try">
+      <ol>
+        <li><b>The gap.</b> With the defaults, compare the two Reynolds numbers and the tunnel speed that would be needed to match them.</li>
+        <li><b>Where is transition?</b> On the model, transition sits far back; in flight it is close to the leading edge. Watch the boundary layers in the picture.</li>
+        <li><b>Trip it.</b> Choose <em>Trip strip</em> and move it to where transition happens in flight: the model now has the same laminar/turbulent split, but its drag is still not the flight value.</li>
+        <li><b>Pressurise.</b> Raise the tunnel pressure to 5 atm: the model's Re rises five times, without changing its Mach number.</li>
+        <li><b>The bucket.</b> On the plot, find where the transitional curve leaves the laminar line and joins the turbulent one: that range of Re is where scale effects are largest.</li>
+      </ol>
+    </div>
+
+    <div class="tab-panel prose" id="p-ex">
+      <div class="exercises" data-set="reynolds"></div>
+    </div>
+
+    <div class="tab-panel" id="p-refs">
+      <ul class="refs">
+        <li>F. M. White, <em>Viscous Fluid Flow</em>, McGraw-Hill: flat-plate laminar and turbulent skin friction and boundary-layer thickness, and transition Reynolds numbers.</li>
+        <li>S. F. Hoerner, <em>Fluid-Dynamic Drag</em>: skin friction with transition and form factors for the profile drag of sections.</li>
+        <li>J. B. Barlow, W. H. Rae and A. Pope, <em>Low-Speed Wind Tunnel Testing</em>, Wiley: scale effects, Reynolds-number corrections and boundary-layer trips.</li>
+        <li>Content based on the course Advanced Aircraft Design (AE4240) of Delft University of Technology, studied independently. Figures and interactive tools are original and computed from the equations above.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager"></nav>
+  </main>
+</div>
+
+<footer><div class="inner">
+  <p>Interactive Fluid Mechanics · a personal project by Álvaro San Román Benítez.</p>
+  <p>Not affiliated with or endorsed by any university.</p>
+</div></footer>
+
+<script src="../assets/js/common.js"></script>
+<script src="../assets/js/lessons.js"></script>
+<script src="../assets/js/exercises/engine.js"></script>
+<script src="../assets/js/exercises/reynolds.js"></script>
+<script src="../assets/js/reynolds.js"></script>
+</body>
+</html>
